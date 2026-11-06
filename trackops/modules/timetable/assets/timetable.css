@@ -1,0 +1,381 @@
+/*
+ * TrackOps timetable.
+ * Every class is trackops-* and every rule is scoped under .trackops-timetable, so our styles can't leak into the
+ * theme and generic theme class names can't hit ours. The reset below blunts theme element rules (button, table,
+ * headings, links) inside the widget. Narrow layouts use a container query on the widget, not the viewport, so it
+ * adapts to whatever column the theme gives it.
+ *
+ * Theming, weakest first:
+ *  1. the defaults below (layer trackops-defaults);
+ *  2. the railway's branding colours from TrackOps, if switched on in settings (layer trackops-brand);
+ *  3. Settings → TrackOps → Appearance (layer trackops-settings);
+ *  4. any `.trackops-timetable { --trackops-primary: … }` in the theme. Unlayered, so it beats all three.
+ * Timetable and event colours come from TrackOps and can be anything, so they only ever appear as small dots and
+ * icons; the widget itself is drawn in the site's colours.
+ * Only the variables are layered: the widget's rules stay unlayered so theme element styles can't beat them.
+ * Fonts follow the theme: --trackops-body / --trackops-heading are unset, so text inherits the page's font
+ * unless a theme sets them.
+ */
+
+@layer trackops-defaults, trackops-brand, trackops-settings;
+
+@layer trackops-defaults {
+.trackops-timetable {
+  --trackops-primary: #3d6b4f;          /* buttons, today, links */
+  --trackops-on-primary: #fff;           /* text on primary and the header */
+  --trackops-header: var(--trackops-primary); /* day timetable header band */
+  --trackops-secondary: #d98b2b;         /* event marker, tags */
+  --trackops-text: #33302b;
+  --trackops-heading-color: var(--trackops-text);
+  --trackops-heading-case: none;
+  --trackops-muted: #7a746b;
+  --trackops-line: #e6e1d8;
+  --trackops-surface: #fff;              /* cards */
+  --trackops-page: color-mix(in srgb, var(--trackops-line) 35%, var(--trackops-surface)); /* soft fills */
+  --trackops-stripe: color-mix(in srgb, var(--trackops-line) 40%, var(--trackops-surface)); /* table stripes */
+  --trackops-radius: 12px;
+  --trackops-btn-radius: 999px;
+  --trackops-sticky-top: 24px;
+}
+}
+
+.trackops-timetable {
+  container: trackops / inline-size;
+  font-family: var(--trackops-body);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--trackops-text);
+  text-align: left;
+}
+
+/* Full width: break out of the theme's content column to the viewport edges. Themes centre that column, so
+   half its width minus half the viewport lands on the left edge. --trackops-vw is the viewport without its
+   scrollbar (set by the script); 100vw would include it and cause a sideways scroll. WordPress's constrained
+   layout pins child margins with !important, hence ours. Opt out with [trackops_timetable width="content"]. */
+.trackops-timetable.trackops-bleed {
+  width: var(--trackops-vw, 100vw);
+  max-width: none !important;
+  margin-left: calc(50% - var(--trackops-vw, 100vw) / 2) !important;
+  margin-right: calc(50% - var(--trackops-vw, 100vw) / 2) !important;
+}
+.trackops-timetable .trackops-frame { padding: 0 clamp(16px, 3vw, 40px); }
+.trackops-timetable:not(.trackops-bleed) .trackops-frame { padding: 0; }
+/* The phone layout has its own edge padding. */
+@container trackops (max-width: 640px) { .trackops-timetable .trackops-frame { padding: 0; } }
+
+/* ---------- reset against theme element styles ---------- */
+.trackops-timetable *, .trackops-timetable *::before, .trackops-timetable *::after { box-sizing: border-box; }
+.trackops-timetable button { font: inherit; color: inherit; margin: 0; text-transform: none; letter-spacing: normal; line-height: inherit; box-shadow: none; min-height: 0; min-width: 0; }
+.trackops-timetable h2, .trackops-timetable h3, .trackops-timetable h4, .trackops-timetable p { margin: 0; padding: 0; color: inherit; font-family: inherit; letter-spacing: normal; text-transform: none; line-height: 1.2; }
+.trackops-timetable table, .trackops-timetable tr, .trackops-timetable th, .trackops-timetable td { margin: 0; border: 0; background: none; }
+.trackops-timetable a { color: inherit; text-decoration: none; box-shadow: none; }
+.trackops-timetable img { max-width: none; border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+
+/* ---------- shared bits ---------- */
+.trackops-timetable .trackops-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px; border-radius: 999px; background: var(--trackops-surface);
+  border: 1px solid var(--trackops-line); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.trackops-timetable .trackops-chip i { width: 12px; height: 12px; border-radius: 50%; background: var(--trackops-c); flex: none; }
+.trackops-timetable .trackops-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; }
+.trackops-timetable .trackops-btn { flex: 1; text-align: center; border-radius: var(--trackops-btn-radius); padding: 12px 18px; font-weight: 700; font-size: 14px; cursor: pointer; border: 2px solid var(--trackops-primary); }
+.trackops-timetable .trackops-btn.trackops-solid { background: var(--trackops-primary); color: var(--trackops-on-primary); }
+.trackops-timetable .trackops-tag { display: inline-block; font-size: 11px; font-weight: 700; background: var(--trackops-secondary); color: #fff; border-radius: 4px; padding: 1px 6px; margin-bottom: 3px; }
+
+/* Pelmet: scallops hanging below the header band (in --trackops-header).
+   Same geometry as the old Talyllyn timetable: ~35px circles on a ~29px repeat, centred 10px above the band's edge.
+   The strip overhangs by half a circle each side (clipped back to the band) and `round` fits a whole number of
+   circles into it, so the row starts and ends halfway through a circle on any width. */
+.trackops-timetable .trackops-pelmet { position: relative; background: var(--trackops-header); color: var(--trackops-on-primary); }
+.trackops-timetable .trackops-pelmet::after { content: ''; position: absolute; left: -14.5px; right: -14.5px; top: calc(100% - 10px); height: 28px;
+  clip-path: inset(0 14.5px);
+  background: radial-gradient(circle at 50% 0, var(--trackops-header) 17.3px, transparent 17.8px);
+  background-size: 29px 100%;
+  background-repeat: round no-repeat; }
+
+/* ---------- desktop month ---------- */
+.trackops-timetable .trackops-tt-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.trackops-timetable .trackops-tt-title { font-family: var(--trackops-heading); font-weight: 900; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); }
+/* Month controls: the months either side. */
+.trackops-timetable .trackops-month-nav { display: flex; gap: 10px; }
+.trackops-timetable .trackops-month-nav button { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: var(--trackops-btn-radius); font-family: var(--trackops-body); font-weight: 700; font-size: 15px; line-height: 1; cursor: pointer; transition: .15s;
+  border: 2px solid var(--trackops-primary); background: var(--trackops-surface); color: var(--trackops-primary); }
+.trackops-timetable .trackops-month-nav button span { font-size: 22px; line-height: 1; margin-top: -2px; }
+.trackops-timetable .trackops-month-nav .trackops-month-next { background: var(--trackops-primary); color: var(--trackops-on-primary); }
+.trackops-timetable .trackops-month-nav button:hover { filter: brightness(.92); box-shadow: 0 4px 12px #0000001f; }
+.trackops-timetable .trackops-month-nav button:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, white); outline-offset: 2px; }
+.trackops-timetable .trackops-month-nav button:disabled { visibility: hidden; }
+.trackops-timetable .trackops-cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.trackops-timetable .trackops-cal-wrap.trackops-solo { grid-template-columns: minmax(0, 1fr); }
+.trackops-timetable .trackops-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 8px; }
+.trackops-timetable .trackops-dow span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--trackops-muted); padding-left: 4px; }
+.trackops-timetable .trackops-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; position: relative; }
+
+/* Day card with timetable pill and event chips */
+.trackops-timetable .trackops-cell { min-height: 118px; border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); background: var(--trackops-surface); padding: 10px; text-align: left;
+  display: flex; flex-direction: column; gap: 6px; position: relative; transition: .12s; min-width: 0; }
+.trackops-timetable .trackops-cell.trackops-out { visibility: hidden; }
+.trackops-timetable .trackops-cell.trackops-off { background: transparent; border: 1px dashed var(--trackops-line); }
+.trackops-timetable .trackops-cell.trackops-run { cursor: pointer; }
+.trackops-timetable .trackops-cell.trackops-run:hover { border-color: color-mix(in srgb, var(--trackops-primary) 50%, var(--trackops-line)); box-shadow: 0 6px 18px #0000001a; transform: translateY(-2px); }
+.trackops-timetable .trackops-cell.trackops-run:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, transparent); outline-offset: 2px; }
+.trackops-timetable .trackops-cell.trackops-past { background: transparent; border-color: transparent; box-shadow: none; }
+.trackops-timetable .trackops-cell.trackops-past .trackops-num { color: color-mix(in srgb, var(--trackops-muted) 45%, transparent); font-weight: 500; }
+.trackops-timetable .trackops-cell-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.trackops-timetable .trackops-num { font-family: var(--trackops-heading); font-weight: 700; font-size: 18px; color: var(--trackops-heading-color); }
+.trackops-timetable .trackops-cell.trackops-off .trackops-num { color: color-mix(in srgb, var(--trackops-muted) 60%, transparent); font-weight: 500; }
+.trackops-timetable .trackops-cell.trackops-today .trackops-num { background: var(--trackops-primary); color: var(--trackops-on-primary); border-radius: 999px; padding: 0 9px; align-self: flex-start; }
+/* Timetable: a pill tinted with its TrackOps colour, text in a dark shade of it (dark enough for pale colours like
+   yellow). The dot is inline so a long name wraps under it and uses the full pill width. */
+.trackops-timetable .trackops-tt-pill { display: block; font-size: 13px; font-weight: 600; padding: 5px 8px; border-radius: calc(var(--trackops-radius) * .6); min-width: 0;
+  background: color-mix(in srgb, var(--trackops-c) 16%, var(--trackops-surface)); color: color-mix(in srgb, var(--trackops-c) 40%, black); }
+.trackops-timetable .trackops-tt-pill i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--trackops-c); margin-right: 7px; vertical-align: 0;
+  box-shadow: inset 0 0 0 1px #0000001f; }
+.trackops-timetable .trackops-tt-pill span { line-height: 1.2; }
+.trackops-timetable .trackops-ev-chip { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere;
+  padding: 5px 8px; border-radius: calc(var(--trackops-radius) * .6); background: var(--trackops-c); color: var(--trackops-ink, #fff); min-width: 0; }
+/* Event: a solid chip in the event's own colour. Icon inline so long names wrap underneath it and use the full width. */
+.trackops-timetable .trackops-ev-chip svg { vertical-align: -3px; margin-right: 5px; }
+.trackops-timetable .trackops-ev-chip span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+
+
+.trackops-timetable .trackops-month-note { margin: -8px 0 16px; color: var(--trackops-muted); font-size: 15px; }
+
+/* ---------- sidebar cards ---------- */
+.trackops-timetable .trackops-side-stack { display: flex; flex-direction: column; gap: 16px; }
+.trackops-timetable .trackops-cal-wrap .trackops-side-stack { position: sticky; top: var(--trackops-sticky-top); }
+.trackops-timetable .trackops-side-card { background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 18px 22px 14px; }
+.trackops-timetable .trackops-side-card h4 { font-family: var(--trackops-heading); font-weight: 900; font-size: 18px; margin-bottom: 4px; color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); }
+.trackops-timetable .trackops-ev-actions { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.trackops-timetable .trackops-ev-book { background: var(--trackops-primary); color: var(--trackops-on-primary); border-radius: var(--trackops-btn-radius); padding: 7px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.trackops-timetable .trackops-ev-book:hover { background: color-mix(in srgb, var(--trackops-primary) 85%, black); }
+.trackops-timetable .trackops-p-none { color: var(--trackops-muted); font-size: 15px; }
+.trackops-timetable .trackops-p-none a { color: var(--trackops-primary); font-weight: 700; cursor: pointer; }
+
+/* ---------- mobile month ---------- */
+/* Not sticky: themes often have their own sticky header, and a sticky bar needs a background that matches the page. */
+.trackops-timetable .trackops-m-top { padding: 14px 16px 10px; }
+.trackops-timetable .trackops-m-head { display: flex; align-items: center; justify-content: space-between; }
+.trackops-timetable .trackops-m-head h2 { font-family: var(--trackops-heading); font-weight: 900; font-size: 22px; color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); }
+.trackops-timetable .trackops-m-arrow { width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  border: 2px solid var(--trackops-primary); background: var(--trackops-surface); color: var(--trackops-primary); }
+.trackops-timetable .trackops-m-arrow:active { background: var(--trackops-primary); color: var(--trackops-on-primary); }
+.trackops-timetable .trackops-m-arrow:disabled { visibility: hidden; }
+.trackops-timetable .trackops-m-switch { display: flex; background: var(--trackops-line); border-radius: calc(var(--trackops-radius) * .8); padding: 3px; margin-top: 12px; }
+.trackops-timetable .trackops-m-switch button { flex: 1; border: 0; background: none; padding: 7px; border-radius: calc(var(--trackops-radius) * .65); font-size: 14px; font-weight: 500; color: var(--trackops-muted); cursor: pointer; }
+.trackops-timetable .trackops-m-switch button.trackops-on { background: var(--trackops-surface); color: var(--trackops-text); box-shadow: 0 1px 3px #0002; }
+.trackops-timetable .trackops-m-pad { padding: 6px 16px 30px; }
+.trackops-timetable .trackops-m-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 10px; background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 14px 10px 16px; }
+.trackops-timetable .trackops-m-dow { font-size: 11px; font-weight: 700; color: var(--trackops-muted); text-align: center; }
+.trackops-timetable .trackops-m-cell { width: 40px; height: 40px; justify-self: center; border: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; position: relative; background: none; padding: 0; }
+.trackops-timetable .trackops-m-cell.trackops-out { visibility: hidden; }
+.trackops-timetable .trackops-m-cell.trackops-off { color: color-mix(in srgb, var(--trackops-muted) 55%, transparent); font-weight: 400; }
+/* Running day: filled with its timetable's colour (or the event's, on an event-only day); two split diagonally.
+   Text is dark on pale colours (--trackops-ink, set by the script). Event days get a corner marker. */
+.trackops-timetable .trackops-m-cell.trackops-run { background: var(--trackops-c); color: var(--trackops-ink, #fff); cursor: pointer; }
+.trackops-timetable .trackops-m-cell.trackops-run.trackops-split { background: linear-gradient(135deg, var(--trackops-c) 50%, var(--trackops-c2) 50%); }
+.trackops-timetable .trackops-m-cell.trackops-ev::after { content: ''; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--trackops-secondary); border: 2px solid var(--trackops-surface); }
+.trackops-timetable .trackops-m-cell.trackops-past { color: color-mix(in srgb, var(--trackops-muted) 45%, transparent); font-weight: 400; background: none; }
+.trackops-timetable .trackops-m-cell.trackops-today:not(.trackops-run) { box-shadow: inset 0 0 0 2px var(--trackops-primary); color: var(--trackops-primary); }
+.trackops-timetable .trackops-m-cell.trackops-today.trackops-run { box-shadow: 0 0 0 2px var(--trackops-surface), 0 0 0 4px var(--trackops-primary); }
+.trackops-timetable .trackops-m-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
+.trackops-timetable .trackops-m-legend .trackops-chip { font-size: 12px; padding: 4px 10px 4px 6px; }
+.trackops-timetable .trackops-m-legend .trackops-chip.trackops-evk i { background: var(--trackops-secondary); }
+
+.trackops-timetable .trackops-ag-list { padding: 0 16px 30px; display: flex; flex-direction: column; gap: 8px; }
+.trackops-timetable .trackops-ag-wk { font-size: 11px; font-weight: 700; color: var(--trackops-muted); text-transform: uppercase; letter-spacing: .08em; padding: 10px 4px 2px; }
+.trackops-timetable .trackops-ag-row { display: flex; gap: 12px; background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 10px; border: 0; text-align: left; cursor: pointer; align-items: stretch; width: 100%; }
+.trackops-timetable .trackops-ag-date { width: 52px; flex: none; border-radius: calc(var(--trackops-radius) * .75); background: var(--trackops-c); color: var(--trackops-ink, #fff); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; }
+.trackops-timetable .trackops-ag-date small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
+.trackops-timetable .trackops-ag-date b { font-family: var(--trackops-heading); font-size: 22px; line-height: 1.1; }
+.trackops-timetable .trackops-ag-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.trackops-timetable .trackops-ag-main .trackops-tt-pill { align-self: flex-start; }
+.trackops-timetable .trackops-ag-sub { font-size: 12.5px; color: var(--trackops-muted); }
+.trackops-timetable .trackops-ag-ev { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--trackops-text); }
+.trackops-timetable .trackops-ag-ev svg { color: var(--trackops-c); flex: none; }
+.trackops-timetable .trackops-ag-ev img { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; }
+.trackops-timetable .trackops-ag-today { font-size: 10px; font-weight: 700; color: var(--trackops-primary); text-transform: uppercase; letter-spacing: .08em; }
+.trackops-timetable .trackops-ag-empty { text-align: center; padding: 50px 20px; color: var(--trackops-muted); }
+
+/* ---------- full day timetable ---------- */
+.trackops-timetable .trackops-full { background: var(--trackops-surface); border-radius: var(--trackops-radius); overflow: hidden; box-shadow: 0 10px 30px #0000000f; max-width: 1200px; margin: 0 auto; }
+.trackops-timetable .trackops-f-head { padding: 22px 28px 26px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; }
+.trackops-timetable .trackops-back { justify-self: start; border: 0; background: #0003; color: inherit; border-radius: var(--trackops-btn-radius); padding: 9px 16px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.trackops-timetable .trackops-back:hover { background: #0005; }
+.trackops-timetable .trackops-f-title { text-align: center; }
+.trackops-timetable .trackops-f-title small { font-size: 13px; font-weight: 500; opacity: .85; text-transform: uppercase; letter-spacing: .08em; }
+.trackops-timetable .trackops-f-title h2 { font-family: var(--trackops-heading); font-weight: 900; text-transform: var(--trackops-heading-case); font-size: clamp(26px, 3.4vw, 40px); margin: 2px 0 4px; }
+.trackops-timetable .trackops-f-title p { font-style: italic; opacity: .9; }
+.trackops-timetable .trackops-f-body { padding: 34px 28px 30px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+.trackops-timetable .trackops-f-main { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+.trackops-timetable .trackops-f-side { display: flex; flex-direction: column; gap: 40px; position: sticky; top: var(--trackops-sticky-top); }
+.trackops-timetable .trackops-f-side .trackops-btn { display: block; }
+.trackops-timetable .trackops-f-sec { min-width: 0; }
+.trackops-timetable .trackops-f-sec h3 { font-family: var(--trackops-heading); font-weight: 900; color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); font-size: 22px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.trackops-timetable .trackops-f-sec h3 i { width: 14px; height: 14px; border-radius: 50%; background: var(--trackops-c); }
+.trackops-timetable .trackops-f-sec h3 em { font-family: var(--trackops-body); font-weight: 400; font-size: 14px; color: var(--trackops-muted); margin-left: auto; }
+.trackops-timetable .trackops-f-side .trackops-f-sec h3 { font-size: 18px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 3px solid var(--trackops-line); }
+.trackops-timetable .trackops-f-dirs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 22px; }
+.trackops-timetable .trackops-f-dirs > div { min-width: 0; }
+.trackops-timetable .trackops-f-dir { font-family: var(--trackops-heading); font-size: 20px; font-weight: 700; color: var(--trackops-heading-color); text-align: center; margin: 26px 0 14px; }
+.trackops-timetable .trackops-f-dirs > div:first-child .trackops-f-dir { margin-top: 0; }
+.trackops-timetable .trackops-f-evs { display: flex; flex-direction: column; gap: 14px; }
+.trackops-timetable .trackops-f-ev { border-radius: var(--trackops-radius); overflow: hidden; border: 1px solid var(--trackops-line); }
+/* Images keep TrackOps' crop ratios: 16:9 thumb on cards beside a timetable, 3:1 banner on the wide card. */
+.trackops-timetable .trackops-f-ev img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.trackops-timetable .trackops-f-ev > div { padding: 12px 14px 14px; }
+.trackops-timetable .trackops-f-ev b { display: block; font-size: 17px; margin-bottom: 4px; }
+.trackops-timetable .trackops-f-ev p { margin-bottom: 0; font-size: 14px; line-height: 1.4; color: var(--trackops-muted); }
+.trackops-timetable .trackops-f-body.trackops-solo { grid-template-columns: minmax(0, 1fr); }
+/* Event-only day with no public timetable: events become the main content. */
+.trackops-timetable .trackops-f-evs.trackops-wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 18px; }
+.trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev img { aspect-ratio: 3 / 1; }
+.trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev > div { padding: 20px 22px; }
+.trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev b { font-size: 22px; }
+.trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev p { font-size: 15px; }
+.trackops-timetable .trackops-f-none { padding: 30px; color: var(--trackops-muted); font-size: 17px; background: var(--trackops-page); border-radius: var(--trackops-radius); text-align: center; }
+
+/* Plain white/grey stripes with heavy rules, after the railway's old printed-style timetable. */
+.trackops-timetable .trackops-scroll { overflow-x: auto; }
+.trackops-timetable table.trackops-tt { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; border-top: 3px solid var(--trackops-line); border-bottom: 3px solid var(--trackops-line); }
+.trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 8px 12px; white-space: nowrap; vertical-align: middle; background: var(--trackops-surface); }
+.trackops-timetable table.trackops-tt tbody tr { border-top: 3px solid var(--trackops-line); }
+.trackops-timetable table.trackops-tt tbody tr:first-child { border-top: 0; }
+.trackops-timetable table.trackops-tt tbody tr:nth-child(even) td { background: var(--trackops-stripe); }
+.trackops-timetable table.trackops-tt .trackops-tt-station { text-align: left; font-weight: 700; position: sticky; left: 0; z-index: 1; min-width: 140px; }
+.trackops-timetable table.trackops-tt .trackops-tt-kind { padding-left: 14px; position: sticky; left: 140px; z-index: 1; }
+.trackops-timetable table.trackops-tt .trackops-tt-time { text-align: center; width: var(--trackops-tw); }
+/* Station + kind shrink to content; the filler soaks up width left over on quiet days so stripes still run full width. */
+.trackops-timetable table.trackops-tt .trackops-tt-station, .trackops-timetable table.trackops-tt .trackops-tt-kind { width: 1%; }
+.trackops-timetable table.trackops-tt .trackops-tt-fill { padding: 0; }
+.trackops-timetable table.trackops-tt .trackops-tt-time.trackops-pass { color: color-mix(in srgb, var(--trackops-muted) 70%, transparent); font-size: 13px; }
+.trackops-timetable table.trackops-tt thead th { font-size: 12px; font-weight: 500; color: var(--trackops-muted); padding-top: 10px; padding-bottom: 6px; text-align: center; }
+
+/* Sidebar cards: fares, open today */
+.trackops-timetable table.trackops-fares { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.trackops-timetable table.trackops-fares th, .trackops-timetable table.trackops-fares td { padding: 7px 0; text-align: right; white-space: nowrap; }
+.trackops-timetable table.trackops-fares td:first-child { text-align: left; white-space: normal; padding-right: 10px; }
+.trackops-timetable table.trackops-fares td + td, .trackops-timetable table.trackops-fares th + th { padding-left: 14px; }
+.trackops-timetable table.trackops-fares td + td { font-weight: 500; }
+.trackops-timetable table.trackops-fares thead th { font-size: 11px; font-weight: 700; color: var(--trackops-muted); text-transform: uppercase; letter-spacing: .05em; padding-top: 10px; }
+.trackops-timetable table.trackops-fares .trackops-fares-group th { text-align: left; font-size: 11px; font-weight: 700; color: var(--trackops-muted); text-transform: uppercase; letter-spacing: .05em; padding-top: 12px; border-top: 1px solid var(--trackops-line); }
+.trackops-timetable table.trackops-fares thead + tbody .trackops-fares-group th { border-top: 0; padding-top: 6px; }
+.trackops-timetable .trackops-open-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; }
+.trackops-timetable .trackops-open-row + .trackops-open-row { border-top: 1px solid var(--trackops-line); }
+/* Outer rows sit flush so the heading hugs its content and sections stay visibly apart. */
+.trackops-timetable .trackops-open-row:first-of-type { padding-top: 0; }
+.trackops-timetable .trackops-open-row:last-child { padding-bottom: 0; }
+.trackops-timetable .trackops-open-row b { display: block; font-size: 15px; }
+.trackops-timetable .trackops-open-row span { font-size: 13px; color: var(--trackops-muted); }
+.trackops-timetable .trackops-open-row em { font-style: normal; font-weight: 500; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.trackops-timetable .trackops-roster { display: flex; flex-direction: column; gap: 12px; }
+.trackops-timetable .trackops-loco { display: flex; align-items: center; gap: 16px; padding-right: 14px; border-radius: var(--trackops-radius); background: var(--trackops-surface); border: 1px solid var(--trackops-line); overflow: hidden; }
+/* Photo slot: 4:3, filled by the loco's picture once the API has one. */
+.trackops-timetable .trackops-loco-img { width: 112px; aspect-ratio: 4 / 3; flex: none; display: grid; place-items: center; background: var(--trackops-page); color: var(--trackops-muted); }
+.trackops-timetable .trackops-loco b { display: block; font-size: 15px; }
+.trackops-timetable .trackops-loco span:not(.trackops-loco-img) { font-size: 13px; color: var(--trackops-muted); }
+
+/* ---------- modal: the overlay is its own .trackops-timetable root (it's appended to <body>) ---------- */
+.trackops-timetable.trackops-modal-bg { position: fixed; inset: 0; z-index: 99999; background: #0007; overflow-y: auto; padding: 40px 24px; }
+.trackops-timetable.trackops-modal-bg .trackops-full { box-shadow: 0 30px 80px #0006; }
+
+/* ---------- narrow widget (sidebar column or phone) ---------- */
+/* Fares drop below the calendar rather than squeezing the days to under ~100px. */
+@container trackops (max-width: 1180px) {
+  .trackops-timetable .trackops-cal-wrap { grid-template-columns: minmax(0, 1fr); }
+  .trackops-timetable .trackops-cal-wrap .trackops-side-stack { position: static; max-width: 560px; }
+}
+@container trackops (max-width: 960px) {
+  .trackops-timetable .trackops-f-body { grid-template-columns: minmax(0, 1fr); }
+  .trackops-timetable .trackops-f-side { position: static; }
+}
+@container trackops (max-width: 640px) {
+  .trackops-timetable .trackops-full { border-radius: 0; box-shadow: none; }
+  .trackops-timetable.trackops-modal-bg .trackops-full { border-radius: 18px 18px 0 0; min-height: 100%; }
+  .trackops-timetable .trackops-f-head { grid-template-columns: 1fr; padding: 16px 16px 20px; gap: 10px; }
+  .trackops-timetable .trackops-f-title { text-align: left; }
+  .trackops-timetable .trackops-f-title h2 { font-size: 26px; }
+  .trackops-timetable .trackops-f-body { padding: 28px 14px 24px; gap: 26px; }
+  .trackops-timetable .trackops-f-main, .trackops-timetable .trackops-f-side { display: contents; }
+  .trackops-timetable .trackops-f-side > .trackops-f-evsec { order: -1; }
+  .trackops-timetable .trackops-f-ev p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev > div { padding: 14px 16px 16px; }
+  .trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev b { font-size: 19px; }
+  .trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev p { display: block; }
+  .trackops-timetable table.trackops-tt { font-size: 14px; }
+  .trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 8px 9px; }
+  /* One frozen block: station name plus a slim muted arr/dep marker, shown only where a station has both or it's an
+     arrival. Plain "Dep" rows leave the marker blank. */
+  .trackops-timetable table.trackops-tt .trackops-tt-station { min-width: 104px; max-width: 104px; white-space: normal; font-size: 13px; padding-right: 4px; }
+  .trackops-timetable table.trackops-tt .trackops-tt-kind { left: 104px; width: 30px; min-width: 30px; max-width: 30px; padding: 8px 6px 8px 0;
+    font-size: 11px; font-weight: 500; color: var(--trackops-muted); text-transform: lowercase; text-align: right; }
+  .trackops-timetable table.trackops-tt .trackops-tt-kind-plain { font-size: 0; }
+  .trackops-timetable table.trackops-tt tbody tr:nth-child(even) th { background: var(--trackops-stripe); }
+  .trackops-timetable table.trackops-tt .trackops-tt-time { width: auto; scroll-snap-align: start; }
+  /* Scroller: no scrollbar, snaps a whole train at a time (padding = frozen width so times stop clear of it). */
+  .trackops-timetable .trackops-scroll { scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: 134px; overscroll-behavior-x: contain; }
+  .trackops-timetable .trackops-scroll::-webkit-scrollbar { display: none; }
+  .trackops-timetable .trackops-tt-kind { transition: box-shadow .15s; }
+  .trackops-timetable .trackops-scrolled .trackops-tt-kind { box-shadow: 8px 0 8px -6px #0000002e; }
+  .trackops-timetable .trackops-tt-wrap { position: relative; }
+  .trackops-timetable .trackops-tt-wrap::after { content: ''; position: absolute; top: 3px; bottom: 3px; right: 0; width: 36px; pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--trackops-surface)); opacity: 0; transition: opacity .15s; }
+  .trackops-timetable .trackops-tt-wrap.trackops-more::after { opacity: 1; }
+  .trackops-timetable table.trackops-tt .trackops-tt-fill { display: none; }
+  /* "Depart"/"Arrive" shrink to "Dep"/"Arr" so another column fits on a phone. */
+  .trackops-timetable table.trackops-tt .trackops-long { display: none; }
+}
+
+/* ---------- plugin additions ---------- */
+.trackops-timetable .trackops-loading { padding: 40px 0; text-align: center; color: var(--trackops-muted); }
+
+/* Loading wireframe: the calendar's shape in soft blocks with a slow shimmer, so the page doesn't jump when data lands. */
+.trackops-timetable .trackops-skel { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.trackops-timetable .trackops-skel i, .trackops-timetable .trackops-skel b { display: block; border-radius: calc(var(--trackops-radius) * .6);
+  background: linear-gradient(90deg, var(--trackops-line) 0%, color-mix(in srgb, var(--trackops-line) 40%, var(--trackops-surface)) 50%, var(--trackops-line) 100%) 0 0 / 300% 100%;
+  animation: trackops-shimmer 1.6s ease-in-out infinite; }
+@keyframes trackops-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .trackops-timetable .trackops-skel i, .trackops-timetable .trackops-skel b { animation: none; } }
+.trackops-timetable .trackops-skel-head { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; height: 44px; }
+.trackops-timetable .trackops-skel-head i { width: 260px; height: 34px; margin-right: auto; }
+.trackops-timetable .trackops-skel-head b { width: 128px; height: 44px; border-radius: var(--trackops-btn-radius); }
+.trackops-timetable .trackops-skel-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding-top: 30px; }
+.trackops-timetable .trackops-skel-grid i { height: 118px; border-radius: var(--trackops-radius); opacity: .55; }
+.trackops-timetable .trackops-skel-side { background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.trackops-timetable .trackops-skel-side i { width: 40%; height: 22px; margin-bottom: 6px; }
+.trackops-timetable .trackops-skel-side b { height: 14px; }
+.trackops-timetable .trackops-skel-side b:nth-child(odd) { width: 85%; }
+/* Day timetable: two tables of rows beside a sidebar. */
+.trackops-timetable .trackops-skel-day { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; }
+.trackops-timetable .trackops-skel-day .trackops-skel-side { border: 0; padding: 0; }
+.trackops-timetable .trackops-skel-label { width: 46%; height: 22px; margin: 0 auto 16px; }
+.trackops-timetable .trackops-skel-label ~ .trackops-skel-label { margin-top: 30px; }
+.trackops-timetable .trackops-skel-table { display: flex; flex-direction: column; gap: 6px; }
+.trackops-timetable .trackops-skel-table b { height: 34px; border-radius: 4px; opacity: .6; }
+@container trackops (max-width: 1180px) {
+  .trackops-timetable .trackops-skel { grid-template-columns: minmax(0, 1fr); }
+  .trackops-timetable .trackops-skel-side { max-width: 560px; }
+}
+@container trackops (max-width: 960px) {
+  .trackops-timetable .trackops-skel-day { grid-template-columns: minmax(0, 1fr); }
+}
+@container trackops (max-width: 640px) {
+  .trackops-timetable .trackops-skel { padding: 14px 16px; }
+  .trackops-timetable .trackops-skel-head i { width: 55%; height: 26px; margin: 0 auto; }
+  .trackops-timetable .trackops-skel-head b { display: none; }
+  .trackops-timetable .trackops-skel-grid { padding: 14px 10px; gap: 10px 4px; background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); }
+  .trackops-timetable .trackops-skel-grid i { height: 40px; width: 40px; justify-self: center; border-radius: 50%; }
+  .trackops-timetable .trackops-skel-day { padding: 0; }
+}
+.trackops-timetable .trackops-nowrap { white-space: nowrap; }
+/* Sections with no TrackOps data behind them yet. */
+.trackops-timetable .trackops-ph { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 7px; border: 1.5px dashed #c9a227; border-radius: 6px;
+  font-family: var(--trackops-body); font-weight: 700; font-size: 10px; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; color: #9a7b12; background: #fff8dc; }
+.trackops-timetable .trackops-gift-aid .trackops-ph { margin: 0 6px 0 0; }
+.trackops-timetable .trackops-gift-aid { margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--trackops-line); font-size: 13px; color: var(--trackops-muted); }
+.trackops-timetable .trackops-notes { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+/* The modal is appended to <body>; stop the page scrolling behind it. */
+html.trackops-modal-open, html.trackops-modal-open body { overflow: hidden; }
+/* The modal fills the viewport, and a container can't query itself, so this one is a media query. */
+@media (max-width: 640px) {
+  .trackops-timetable.trackops-modal-bg { padding: 40px 0 0; }
+}
