@@ -58,7 +58,8 @@
   margin-left: calc(50% - var(--trackops-vw, 100vw) / 2) !important;
   margin-right: calc(50% - var(--trackops-vw, 100vw) / 2) !important;
 }
-.trackops-timetable .trackops-frame { padding: 0 clamp(16px, 3vw, 40px); }
+/* Wide but capped, so very large screens don't stretch the days into long thin bars. */
+.trackops-timetable .trackops-frame { max-width: 1600px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px); }
 .trackops-timetable:not(.trackops-bleed) .trackops-frame { padding: 0; }
 /* The phone layout has its own edge padding. */
 @container trackops (max-width: 640px) { .trackops-timetable .trackops-frame { padding: 0; } }
@@ -105,12 +106,14 @@
 .trackops-timetable .trackops-month-nav button:disabled { visibility: hidden; }
 .trackops-timetable .trackops-cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
 .trackops-timetable .trackops-cal-wrap.trackops-solo { grid-template-columns: minmax(0, 1fr); }
+/* The calendar sits on its own card, beside the fares card, so it reads clearly on any page background. */
+.trackops-timetable .trackops-cal-main { background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 22px 22px 24px; min-width: 0; }
 .trackops-timetable .trackops-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 8px; }
 .trackops-timetable .trackops-dow span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--trackops-muted); padding-left: 4px; }
 .trackops-timetable .trackops-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; position: relative; }
 
 /* Day card with timetable pill and event chips */
-.trackops-timetable .trackops-cell { min-height: 118px; border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); background: var(--trackops-surface); padding: 10px; text-align: left;
+.trackops-timetable .trackops-cell { min-height: 118px; border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); background: var(--trackops-surface); padding: 9px 8px; text-align: left;
   display: flex; flex-direction: column; gap: 6px; position: relative; transition: .12s; min-width: 0; }
 .trackops-timetable .trackops-cell.trackops-out { visibility: hidden; }
 .trackops-timetable .trackops-cell.trackops-off { background: transparent; border: 1px dashed var(--trackops-line); }
@@ -279,8 +282,8 @@
 .trackops-timetable.trackops-modal-bg .trackops-full { box-shadow: 0 30px 80px #0006; }
 
 /* ---------- narrow widget (sidebar column or phone) ---------- */
-/* Fares drop below the calendar rather than squeezing the days to under ~100px. */
-@container trackops (max-width: 1180px) {
+/* Fares drop below the calendar rather than squeezing the days (beside it, each day needs ~150px). */
+@container trackops (max-width: 1600px) {
   .trackops-timetable .trackops-cal-wrap { grid-template-columns: minmax(0, 1fr); }
   .trackops-timetable .trackops-cal-wrap .trackops-side-stack { position: static; max-width: 560px; }
 }
@@ -351,7 +354,7 @@
 .trackops-timetable .trackops-skel-label ~ .trackops-skel-label { margin-top: 30px; }
 .trackops-timetable .trackops-skel-table { display: flex; flex-direction: column; gap: 6px; }
 .trackops-timetable .trackops-skel-table b { height: 34px; border-radius: 4px; opacity: .6; }
-@container trackops (max-width: 1180px) {
+@container trackops (max-width: 1600px) {
   .trackops-timetable .trackops-skel { grid-template-columns: minmax(0, 1fr); }
   .trackops-timetable .trackops-skel-side { max-width: 560px; }
 }
@@ -360,6 +363,7 @@
 }
 @container trackops (max-width: 640px) {
   .trackops-timetable .trackops-skel { padding: 14px 16px; }
+  .trackops-timetable .trackops-skel .trackops-cal-main { background: none; border: 0; padding: 0; }
   .trackops-timetable .trackops-skel-head i { width: 55%; height: 26px; margin: 0 auto; }
   .trackops-timetable .trackops-skel-head b { display: none; }
   .trackops-timetable .trackops-skel-grid { padding: 14px 10px; gap: 10px 4px; background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); }

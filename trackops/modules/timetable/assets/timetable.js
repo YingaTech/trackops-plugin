@@ -36,7 +36,7 @@
 
   // Loading wireframes: the calendar (same markup as the server prints in module.php) and a day's timetable.
   const SKELETON = `<div class="trackops-frame"><div class="trackops-skel" aria-busy="true" aria-label="Loading timetable">
-    <div class="trackops-skel-main"><div class="trackops-skel-head"><i></i><b></b><b></b></div>
+    <div class="trackops-skel-main trackops-cal-main"><div class="trackops-skel-head"><i></i><b></b><b></b></div>
     <div class="trackops-skel-grid">${'<i></i>'.repeat(35)}</div></div>
     <div class="trackops-skel-side"><i></i>${'<b></b>'.repeat(7)}</div></div></div>`;
   const dayRows = n => `<div class="trackops-skel-table">${'<b></b>'.repeat(n)}</div>`;
@@ -208,7 +208,7 @@
       // Buttons name the month they go to; the end you can't go past is hidden, not greyed.
       const adj = n => MONTHS[(state.m + n + 12) % 12];
       const side = faresCard();
-      return `<div class="${cx('cal-wrap', side ? '' : 'solo')}"><div>
+      return `<div class="${cx('cal-wrap', side ? '' : 'solo')}"><div class="${cx('cal-main')}">
           <div class="${cx('tt-head')}">
             <h2 class="${cx('tt-title')}">${MONTHS[state.m]} ${state.y}</h2>
             <div class="${cx('month-nav')}">

@@ -23,7 +23,7 @@ add_action('wp_enqueue_scripts', function () {
 function trackops_timetable_skeleton(): string
 {
     return '<div class="trackops-frame"><div class="trackops-skel" aria-busy="true" aria-label="Loading timetable">'
-        . '<div class="trackops-skel-main"><div class="trackops-skel-head"><i></i><b></b><b></b></div>'
+        . '<div class="trackops-skel-main trackops-cal-main"><div class="trackops-skel-head"><i></i><b></b><b></b></div>'
         . '<div class="trackops-skel-grid">' . str_repeat('<i></i>', 35) . '</div></div>'
         . '<div class="trackops-skel-side"><i></i>' . str_repeat('<b></b>', 7) . '</div></div></div>';
 }
