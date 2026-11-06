@@ -126,10 +126,10 @@
 .trackops-timetable .trackops-num { font-family: var(--trackops-heading); font-weight: 700; font-size: 18px; color: var(--trackops-heading-color); }
 .trackops-timetable .trackops-cell.trackops-off .trackops-num { color: color-mix(in srgb, var(--trackops-muted) 60%, transparent); font-weight: 500; }
 .trackops-timetable .trackops-cell.trackops-today .trackops-num { background: var(--trackops-primary); color: var(--trackops-on-primary); border-radius: 999px; padding: 0 9px; align-self: flex-start; }
-/* Timetable: a pill tinted with its TrackOps colour, text in a dark shade of it (dark enough for pale colours like
-   yellow). The dot is inline so a long name wraps under it and uses the full pill width. */
-.trackops-timetable .trackops-tt-pill { display: block; font-size: 13px; font-weight: 600; padding: 5px 8px; border-radius: calc(var(--trackops-radius) * .6); min-width: 0;
-  background: color-mix(in srgb, var(--trackops-c) 16%, var(--trackops-surface)); color: color-mix(in srgb, var(--trackops-c) 40%, black); }
+/* Timetable: a pill tinted with its TrackOps colour, text a darker shade of it at normal weight (as the mockup).
+   The dot is inline so a long name wraps under it and uses the full pill width. */
+.trackops-timetable .trackops-tt-pill { display: block; font-size: 13px; font-weight: 500; padding: 5px 8px; border-radius: calc(var(--trackops-radius) * .6); min-width: 0;
+  background: color-mix(in srgb, var(--trackops-c) 14%, var(--trackops-surface)); color: color-mix(in srgb, var(--trackops-c) 70%, black); }
 .trackops-timetable .trackops-tt-pill i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--trackops-c); margin-right: 7px; vertical-align: 0;
   box-shadow: inset 0 0 0 1px #0000001f; }
 .trackops-timetable .trackops-tt-pill span { line-height: 1.2; }
