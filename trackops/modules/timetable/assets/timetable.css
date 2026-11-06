@@ -216,7 +216,7 @@
 .trackops-timetable .trackops-f-sec h3 { font-family: var(--trackops-heading); font-weight: 900; color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); font-size: 22px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
 .trackops-timetable .trackops-f-sec h3 i { width: 14px; height: 14px; border-radius: 50%; background: var(--trackops-c); }
 .trackops-timetable .trackops-f-sec h3 em { font-family: var(--trackops-body); font-weight: 400; font-size: 14px; color: var(--trackops-muted); margin-left: auto; }
-.trackops-timetable .trackops-f-side .trackops-f-sec h3 { font-size: 18px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 3px solid var(--trackops-line); }
+.trackops-timetable .trackops-f-side .trackops-f-sec h3, .trackops-timetable .trackops-f-body.trackops-quiet .trackops-f-main > .trackops-f-sec h3 { font-size: 18px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 3px solid var(--trackops-line); }
 .trackops-timetable .trackops-f-dirs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 22px; }
 .trackops-timetable .trackops-f-dirs > div { min-width: 0; }
 .trackops-timetable .trackops-f-dir { font-family: var(--trackops-heading); font-size: 20px; font-weight: 700; color: var(--trackops-heading-color); text-align: center; margin: 26px 0 14px; }
@@ -379,6 +379,9 @@
 .trackops-timetable .trackops-gift-aid .trackops-ph { margin: 0 6px 0 0; }
 .trackops-timetable .trackops-gift-aid { margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--trackops-line); font-size: 13px; color: var(--trackops-muted); }
 .trackops-timetable .trackops-notes { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.trackops-timetable .trackops-tt-desc { font-size: 16px; line-height: 1.5; white-space: pre-line; max-width: 70ch; }
+/* A day with no trains: what's open, laid out across the width rather than in a narrow sidebar column. */
+.trackops-timetable .trackops-f-body.trackops-quiet .trackops-f-main > .trackops-f-sec { max-width: 640px; }
 /* The modal is appended to <body>; stop the page scrolling behind it. */
 html.trackops-modal-open, html.trackops-modal-open body { overflow: hidden; }
 /* The modal fills the viewport, and a container can't query itself, so this one is a media query. */

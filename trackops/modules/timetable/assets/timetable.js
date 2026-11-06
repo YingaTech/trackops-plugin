@@ -128,7 +128,7 @@
       try {
         const d = await getJson(`${base}/timetables/dates/${date}`);
         state.days[date] = (d.timetables || []).map(t => ({
-          name: t.name, color: colour(t.color) || PRIMARY, event: t.event || null,
+          name: t.name, description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
           trains: (t.trains || []).map(tr => ({
             dir: tr.direction, dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
             times: (tr.times || []).filter(x => x.time).map(x => [x.name, kindOf(x.type), x.time]),
@@ -395,11 +395,15 @@
         return `<article class="${cx('full')}">${head}${body}</article>`;
       }
 
-      // Only timetables with public trains get a table; one with none yet (e.g. times still to come) gets a note.
+      // Only timetables with public trains get a table. One without trains could mean many things (facilities-only
+      // day, times still to come, ...) and the API doesn't say which, so we never guess: we show the railway's own
+      // description of it if there is one, and otherwise no message, just what's open.
       const day = loaded.filter(t => t.trains.length);
       if (!day.length && !i?.events.length) {
-        const msg = loaded.length ? 'Train times for this day aren’t available yet. Please check back soon.' : 'Sorry, there are no trains running on this date.';
-        return `<article class="${cx('full')}">${head}<div class="${cx('f-body solo')}"><div class="${cx('f-main')}"><div class="${cx('f-none')}">${msg}</div></div></div></article>`;
+        const notes = loaded.filter(t => t.description).map(t => `<section class="${cx('f-sec')}" style="--trackops-c:${t.color}">
+            <h3><i></i>${esc(t.name)}</h3><p class="${cx('tt-desc')}">${esc(t.description)}</p></section>`).join('');
+        const body = loaded.length ? notes + openSection(state.stations) + notesSection() : `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`;
+        return `<article class="${cx('full')}">${head}<div class="${cx('f-body solo', loaded.length ? 'quiet' : '')}"><div class="${cx('f-main')}">${body}</div></div></article>`;
       }
       const noTimetable = i && !day.length;
       const S = stationOrder(day.flatMap(t => t.trains));
