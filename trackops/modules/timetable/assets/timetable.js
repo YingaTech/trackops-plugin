@@ -381,20 +381,26 @@
 
     function fullDay(date) {
       const i = info(date);
-      const day = state.days[date];
+      const loaded = state.days[date];
       const failed = state.dayErrors[date];
       const sub = i ? [...i.base.map(t => t.name), ...(i.base.length ? [] : i.events.map(e => e.name))].join(' + ') : 'No trains running';
-      const head = `<header class="${cx('f-head pelmet')}">
+      const head = `<header class="${cx('f-head pelmet')}"${i ? ` style="--trackops-c:${i.color};--trackops-ink:${ink(i.color)}"` : ''}>
           <button type="button" class="${cx('back')}" data-close>✕ Close</button>
           <div class="${cx('f-title')}"><h2 id="trackops-modal-title">${dateTitle(date)}</h2><p>${esc(sub)}</p></div></header>`;
 
-      if (!day) {
+      if (!loaded) {
         const body = failed
           ? `<div class="${cx('f-body solo')}"><div class="${cx('f-main')}"><div class="${cx('f-none')}">Sorry, this day’s timetable couldn’t be loaded. Please try again later.</div></div></div>`
           : `<div class="${cx('f-body')}">${DAY_SKELETON}</div>`;
         return `<article class="${cx('full')}">${head}${body}</article>`;
       }
 
+      // Only timetables with public trains get a table; one with none yet (e.g. times still to come) gets a note.
+      const day = loaded.filter(t => t.trains.length);
+      if (!day.length && !i?.events.length) {
+        const msg = loaded.length ? 'Train times for this day aren’t available yet. Please check back soon.' : 'Sorry, there are no trains running on this date.';
+        return `<article class="${cx('full')}">${head}<div class="${cx('f-body solo')}"><div class="${cx('f-main')}"><div class="${cx('f-none')}">${msg}</div></div></div></article>`;
+      }
       const noTimetable = i && !day.length;
       const S = stationOrder(day.flatMap(t => t.trains));
       const events = i?.events.length ? `<section class="${cx('f-sec f-evsec')}"><h3>Special events</h3><div class="${cx('f-evs', noTimetable ? 'wide' : '')}">${i.events.map(e => `

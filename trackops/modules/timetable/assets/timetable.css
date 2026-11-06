@@ -85,10 +85,11 @@
    Same geometry as the old Talyllyn timetable: ~35px circles on a ~29px repeat, centred 10px above the band's edge.
    The strip overhangs by half a circle each side (clipped back to the band) and `round` fits a whole number of
    circles into it, so the row starts and ends halfway through a circle on any width. */
-.trackops-timetable .trackops-pelmet { position: relative; background: var(--trackops-header); color: var(--trackops-on-primary); }
+/* Band colour: the day's timetable colour (--trackops-c, set per day), else the header colour from settings. */
+.trackops-timetable .trackops-pelmet { position: relative; background: var(--trackops-c, var(--trackops-header)); color: var(--trackops-ink, var(--trackops-on-primary)); }
 .trackops-timetable .trackops-pelmet::after { content: ''; position: absolute; left: -14.5px; right: -14.5px; top: calc(100% - 10px); height: 28px;
   clip-path: inset(0 14.5px);
-  background: radial-gradient(circle at 50% 0, var(--trackops-header) 17.3px, transparent 17.8px);
+  background: radial-gradient(circle at 50% 0, var(--trackops-c, var(--trackops-header)) 17.3px, transparent 17.8px);
   background-size: 29px 100%;
   background-repeat: round no-repeat; }
 
@@ -205,7 +206,7 @@
 .trackops-timetable .trackops-back:hover { background: #0005; }
 .trackops-timetable .trackops-f-title { text-align: center; }
 .trackops-timetable .trackops-f-title small { font-size: 13px; font-weight: 500; opacity: .85; text-transform: uppercase; letter-spacing: .08em; }
-.trackops-timetable .trackops-f-title h2 { font-family: var(--trackops-heading); font-weight: 900; text-transform: var(--trackops-heading-case); font-size: clamp(26px, 3.4vw, 40px); margin: 2px 0 4px; }
+.trackops-timetable .trackops-f-title h2 { font-family: var(--trackops-heading); font-weight: 900; font-size: clamp(26px, 3.4vw, 40px); margin: 2px 0 4px; }
 .trackops-timetable .trackops-f-title p { font-style: italic; opacity: .9; }
 .trackops-timetable .trackops-f-body { padding: 34px 28px 30px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
 .trackops-timetable .trackops-f-main { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
@@ -221,7 +222,7 @@
 .trackops-timetable .trackops-f-dir { font-family: var(--trackops-heading); font-size: 20px; font-weight: 700; color: var(--trackops-heading-color); text-align: center; margin: 26px 0 14px; }
 .trackops-timetable .trackops-f-dirs > div:first-child .trackops-f-dir { margin-top: 0; }
 .trackops-timetable .trackops-f-evs { display: flex; flex-direction: column; gap: 14px; }
-.trackops-timetable .trackops-f-ev { border-radius: var(--trackops-radius); overflow: hidden; border: 1px solid var(--trackops-line); }
+.trackops-timetable .trackops-f-ev { border-radius: var(--trackops-radius); overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--trackops-c) 40%, var(--trackops-surface)); }
 /* Images keep TrackOps' crop ratios: 16:9 thumb on cards beside a timetable, 3:1 banner on the wide card. */
 .trackops-timetable .trackops-f-ev img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
 .trackops-timetable .trackops-f-ev > div { padding: 12px 14px 14px; }
@@ -278,7 +279,8 @@
 .trackops-timetable .trackops-loco span:not(.trackops-loco-img) { font-size: 13px; color: var(--trackops-muted); }
 
 /* ---------- modal: the overlay is its own .trackops-timetable root (it's appended to <body>) ---------- */
-.trackops-timetable.trackops-modal-bg { position: fixed; inset: 0; z-index: 99999; background: #0007; overflow-y: auto; padding: 40px 24px; }
+/* Generous breathing room around the modal so it doesn't feel jammed against the window edges. */
+.trackops-timetable.trackops-modal-bg { position: fixed; inset: 0; z-index: 99999; background: #0007; overflow-y: auto; padding: clamp(32px, 8vh, 96px) clamp(24px, 5vw, 80px); }
 .trackops-timetable.trackops-modal-bg .trackops-full { box-shadow: 0 30px 80px #0006; }
 
 /* ---------- narrow widget (sidebar column or phone) ---------- */
