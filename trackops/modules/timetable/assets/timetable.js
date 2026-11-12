@@ -27,12 +27,21 @@
   // Stand-in for the loco photo until the API provides one.
   const PHOTO_ICON = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>';
   const arrowSvg = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const isHex6 = hex => /^#[0-9a-f]{6}$/i.test(hex || '');
+  const rgb = hex => [1, 3, 5].map(n => parseInt(hex.slice(n, n + 2), 16));
+  const lum = c => { const [r, g, b] = c.map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   // Readable text on an event colour: white unless the colour is too pale for it, e.g. amber.
-  function ink(hex) {
-    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return '#fff';
-    const [r, g, b] = [1, 3, 5].map(n => parseInt(hex.slice(n, n + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#1f1f1f' : '#fff';
+  const ink = hex => isHex6(hex) && lum(rgb(hex)) > 0.4 ? '#1f1f1f' : '#fff';
+  // Pill text is the timetable colour mixed with black (see .trackops-tt-pill). 70% colour suits most; pale ones
+  // (yellow, amber) need more black to reach 4.5:1 on the pill's own tint, so this finds the share that does.
+  function pillTone(hex) {
+    if (!isHex6(hex)) return '';
+    const c = rgb(hex), bg = lum(c.map(v => v * 0.14 + 255 * 0.86));
+    let s = 70;
+    while (s > 20 && (bg + 0.05) / (lum(c.map(v => v * s / 100)) + 0.05) < 4.5) s -= 5;
+    return s === 70 ? '' : `;--trackops-tone:${s}%`;
   }
+  const pill = t => `<span class="${cx('tt-pill')}" style="--trackops-c:${colour(t.color) || PRIMARY}${pillTone(t.color)}"><i></i><span>${esc(t.name)}</span></span>`;
 
   // Loading wireframes: the calendar (same markup as the server prints in module.php) and a day's timetable.
   const SKELETON = `<div class="trackops-frame"><div class="trackops-skel" aria-busy="true" aria-label="Loading timetable">
@@ -86,6 +95,7 @@
       byDate: {}, events: {}, days: {}, dayErrors: {},
     };
     let modalEl = null;
+    let dirSeq = 0;
 
     /* ---------- data ---------- */
     async function loadIndex() {
@@ -182,6 +192,9 @@
       return f.join(' ');
     }
 
+    // Screen reader name for a running day: the date and what runs, e.g. "Saturday 2 January: Winter Steam Gala".
+    const dayLabel = c => `${fmt(c.date, { weekday: 'long', day: 'numeric', month: 'long' })}: ${[...c.info.base, ...c.info.events].map(x => x.name).join(', ')}`;
+
     const canPrev = () => monthIdx(state.y, state.m) > state.first;
     const canNext = () => monthIdx(state.y, state.m) < state.last;
     function shift(n) {
@@ -226,10 +239,10 @@
     function pillCell(c) {
       if (c.out) return `<div class="${cx('cell out')}"></div>`;
       const i = c.info;
-      const action = i ? `data-full="${c.date}" aria-label="${esc(fmt(c.date, { weekday: 'long', day: 'numeric', month: 'long' }))}"` : 'disabled';
+      const action = i ? `data-full="${c.date}" aria-label="${esc(dayLabel(c))}"` : 'disabled';
       return `<button type="button" class="${cx('cell', flags(c))}" ${action}${i ? ` style="--trackops-c:${i.color}"` : ''}>
         <span class="${cx('cell-top')}"><span class="${cx('num')}">${c.day}</span></span>
-        ${i ? i.base.map(t => `<span class="${cx('tt-pill')}" style="--trackops-c:${colour(t.color) || PRIMARY}"><i></i><span>${esc(t.name)}</span></span>`).join('') : ''}
+        ${i ? i.base.map(pill).join('') : ''}
         ${i ? i.events.map(e => `<span class="${cx('ev-chip')}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'};--trackops-ink:${ink(e.color)}"><span>${SPARKLE}${esc(e.name)}</span></span>`).join('') : ''}
       </button>`;
     }
@@ -274,7 +287,7 @@
           const i = c.info;
           // Filled with the timetable colour(s), or the event's on an event-only day.
           const cols = i ? (i.base.length ? i.base.map(t => t.color) : i.events.map(e => e.color)).map(colour).filter(Boolean) : [];
-          return `<button type="button" class="${cx('m-cell', flags(c), cols.length > 1 ? 'split' : '', i?.events.length ? 'ev' : '')}" ${i ? `data-full="${c.date}"` : 'disabled'} style="--trackops-c:${cols[0] || PRIMARY};--trackops-c2:${cols[1] || cols[0] || PRIMARY};--trackops-ink:${ink(cols[0])}">${c.day}</button>`;
+          return `<button type="button" class="${cx('m-cell', flags(c), cols.length > 1 ? 'split' : '', i?.events.length ? 'ev' : '')}" ${i ? `data-full="${c.date}" aria-label="${esc(dayLabel(c))}"` : 'disabled'} style="--trackops-c:${cols[0] || PRIMARY};--trackops-c2:${cols[1] || cols[0] || PRIMARY};--trackops-ink:${ink(cols[0])}">${c.day}</button>`;
         }).join('')}</div>
         <div class="${cx('m-legend')}">${tts.map(([n, c]) => `<span class="${cx('chip')}" style="--trackops-c:${c}"><i></i>${esc(n)}</span>`).join('')}${ev ? `<span class="${cx('chip evk')}"><i></i>Special event</span>` : ''}</div>
         ${faresCard()}
@@ -293,7 +306,7 @@
           <span class="${cx('ag-date')}" style="--trackops-c:${i.color};--trackops-ink:${ink(i.color)}"><small>${DOW[(dt.getDay() + 6) % 7]}</small><b>${c.day}</b></span>
           <span class="${cx('ag-main')}">
             ${c.date === TODAY ? `<span class="${cx('ag-today')}">Today</span>` : ''}
-            ${i.base.map(t => `<span class="${cx('tt-pill')}" style="--trackops-c:${colour(t.color) || PRIMARY}"><i></i><span>${esc(t.name)}</span></span>`).join('')}
+            ${i.base.map(pill).join('')}
             ${i.events.map(e => `<span class="${cx('ag-ev')}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'}">${e.thumb ? `<img src="${esc(e.thumb)}" alt="">` : SPARKLE}${esc(e.name)}</span>`).join('')}
           </span></button>`;
       }
@@ -334,8 +347,8 @@
         kinds.forEach((k, n) => rows.push({ st, p, k, sub: n > 0, span: kinds.length }));
       });
       const body = rows.map(r => `<tr>
-          ${r.sub ? '' : `<th class="${cx('tt-station')}" rowspan="${r.span}">${esc(r.st)}</th>`}
-          <td class="${cx('tt-kind', r.span > 1 || r.k === 'ARRIVE' ? '' : 'tt-kind-plain')}">${r.k === 'ARRIVE' ? `Arr<span class="${cx('long')}">ive</span>` : `Dep<span class="${cx('long')}">art</span>`}</td>
+          ${r.sub ? '' : `<th class="${cx('tt-station')}" scope="row" rowspan="${r.span}">${esc(r.st)}</th>`}
+          <th class="${cx('tt-kind', r.span > 1 || r.k === 'ARRIVE' ? '' : 'tt-kind-plain')}" scope="row">${r.k === 'ARRIVE' ? `Arr<span class="${cx('long')}">ive</span>` : `Dep<span class="${cx('long')}">art</span>`}</th>
           ${tr.map(x => {
             const v = x.calls[r.st + '|' + r.k];
             if (v) return `<td class="${cx('tt-time')}">${esc(v)}</td>`;
@@ -345,12 +358,15 @@
           }).join('')}<td class="${cx('tt-fill')}"></td></tr>`).join('');
       // Only show per-train names when they add something beyond the timetable's own name.
       const note = t => t.name && !ttName.toLowerCase().startsWith(t.name.toLowerCase()) ? t.name : '';
-      const head = tr.some(x => note(x.t)) ? `<thead><tr><th class="${cx('tt-station')}"></th><td class="${cx('tt-kind')}"></td>${tr.map(x => `<th>${esc(note(x.t))}</th>`).join('')}<td class="${cx('tt-fill')}"></td></tr></thead>` : '';
+      const head = tr.some(x => note(x.t)) ? `<thead><tr><td class="${cx('tt-station')}"></td><td class="${cx('tt-kind')}"></td>${tr.map(x => `<th scope="col">${esc(note(x.t))}</th>`).join('')}<td class="${cx('tt-fill')}"></td></tr></thead>` : '';
       // Label from where these trains actually start and go (furthest call), not the line ends.
       const calls = list.flatMap(t => t.times.map(x => pos(x[0])));
       const label = `Starting at ${esc(order[Math.min(...calls)])}, ${dir === 'UP' ? 'up' : 'down'} to ${esc(order[Math.max(...calls)])}`;
       // Train columns are sized as if there are at least 3, so quiet days line up with busy ones.
-      return `<div><div class="${cx('f-dir')}">${label}</div><div class="${cx('tt-wrap')}"><div class="${cx('scroll')}"><table class="${cx('tt')}" style="--trackops-c:${color};--trackops-tw:${(76 / Math.max(tr.length, 3)).toFixed(2)}%">${head}<tbody>${body}</tbody></table></div></div></div>`;
+      // The label is the table's caption for screen readers; the visible copy sits outside the scroller so it stays
+      // centred and still while the trains scroll. The scroller is a labelled region so a keyboard can scroll it.
+      const id = `trackops-dir-${++dirSeq}`;
+      return `<div><div class="${cx('f-dir')}" id="${id}" aria-hidden="true">${label}</div><div class="${cx('tt-wrap')}"><div class="${cx('scroll')}" role="region" aria-labelledby="${id}" tabindex="0"><table class="${cx('tt')}" style="--trackops-c:${color};--trackops-tw:${(76 / Math.max(tr.length, 3)).toFixed(2)}%"><caption class="${cx('sr-only')}">${label}</caption>${head}<tbody>${body}</tbody></table></div></div></div>`;
     }
 
     // Event-only days get the wide card with the 3:1 banner crop; cards beside a timetable use the 16:9 thumb.
@@ -449,7 +465,7 @@
 
     function renderModal() {
       if (!state.full) {
-        if (modalEl) { modalEl.remove(); modalEl = null; document.documentElement.classList.remove('trackops-modal-open'); }
+        if (modalEl) { edges.disconnect(); modalEl.remove(); modalEl = null; document.documentElement.classList.remove('trackops-modal-open'); }
         return;
       }
       if (!modalEl) {
@@ -465,8 +481,10 @@
         document.body.appendChild(modalEl);
         document.documentElement.classList.add('trackops-modal-open');
       }
+      edges.disconnect();
       modalEl.innerHTML = fullDay(state.full);
-      modalEl.querySelectorAll(`.${cx('scroll')}`).forEach(syncEdges);
+      // Resizes (window, fonts landing, layout switch) change what overflows, so re-measure on each.
+      modalEl.querySelectorAll(`.${cx('scroll')}`).forEach(el => { edges.observe(el); edges.observe(el.firstElementChild); });
       modalEl.querySelector('[data-close]')?.focus({ preventScroll: true });
     }
 
@@ -498,7 +516,11 @@
     }
 
     root.addEventListener('click', onClick);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.full) closeFull(); });
+    document.addEventListener('keydown', e => {
+      if (!state.full || !modalEl) return;
+      if (e.key === 'Escape') closeFull();
+      else if (e.key === 'Tab') trapFocus(e, modalEl);
+    });
 
     // Mobile layout follows the widget's own width, not the viewport, so it suits whatever column it's in.
     new ResizeObserver(() => {
@@ -507,6 +529,9 @@
     }).observe(root);
     state.mobile = root.clientWidth <= MOBILE_MAX;
 
+    // Watches the open modal's scrollers.
+    const edges = new ResizeObserver(es => es.forEach(x => measureEdges(x.target.closest(`.${cx('scroll')}`))));
+
     root.dataset.trackopsMounted = '';
     load()
       .catch(() => { state.error = true; })
@@ -514,19 +539,44 @@
     render();
   }
 
-  // Timetable scroller edges: shadow under the frozen column once scrolled, fade on the right while more trains are hidden.
+  // Timetable scroller edges: a fade on the right while more trains are hidden, and one beside the frozen station
+  // column once scrolled. Neither shows when every train fits.
   function syncEdges(el) {
     const wrap = el.parentElement;
     wrap.classList.toggle('trackops-scrolled', el.scrollLeft > 1);
     wrap.classList.toggle('trackops-more', el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
   }
+  // Frozen column widths (Arrive/Depart sticks just right of the station names, however wide they are) and the
+  // scrollbar's height, so the fades stop above it. Only a scroller that overflows is a tab stop.
+  function measureEdges(el) {
+    if (!el?.isConnected) return;
+    const wrap = el.parentElement;
+    const st = el.querySelector('tbody .trackops-tt-station'), kind = el.querySelector('tbody .trackops-tt-kind');
+    if (st && kind) {
+      wrap.style.setProperty('--trackops-st', st.offsetWidth + 'px');
+      wrap.style.setProperty('--trackops-frozen', st.offsetWidth + kind.offsetWidth + 'px');
+    }
+    wrap.style.setProperty('--trackops-sb', el.offsetHeight - el.clientHeight + 'px');
+    el.tabIndex = el.scrollWidth > el.clientWidth + 1 ? 0 : -1;
+    syncEdges(el);
+  }
   document.addEventListener('scroll', e => e.target.classList?.contains('trackops-scroll') && syncEdges(e.target), true);
+
+  // Tab and Shift+Tab cycle through the open modal rather than escaping to the page behind it.
+  function trapFocus(e, box) {
+    const f = [...box.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]')].filter(x => x.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], at = document.activeElement;
+    if (!box.contains(at) || (e.shiftKey && at === first) || (!e.shiftKey && at === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  }
 
   // Viewport width without the scrollbar, for the full-width breakout in timetable.css.
   const setVw = () => document.documentElement.style.setProperty('--trackops-vw', document.documentElement.clientWidth + 'px');
   // Observing <html> also catches the scrollbar appearing as the page grows, which fires no resize event.
   new ResizeObserver(setVw).observe(document.documentElement);
-  addEventListener('resize', () => document.querySelectorAll('.trackops-scroll').forEach(syncEdges));
   setVw();
 
   function init() {

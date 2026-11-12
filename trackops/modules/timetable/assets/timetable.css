@@ -128,9 +128,10 @@
 .trackops-timetable .trackops-cell.trackops-off .trackops-num { color: color-mix(in srgb, var(--trackops-muted) 60%, transparent); font-weight: 500; }
 .trackops-timetable .trackops-cell.trackops-today .trackops-num { background: var(--trackops-primary); color: var(--trackops-on-primary); border-radius: 999px; padding: 0 9px; align-self: flex-start; }
 /* Timetable: a pill tinted with its TrackOps colour, text a darker shade of it at normal weight (as the mockup).
+   Pale colours get a darker shade (--trackops-tone, set by the script) so the text keeps 4.5:1.
    The dot is inline so a long name wraps under it and uses the full pill width. */
 .trackops-timetable .trackops-tt-pill { display: block; font-size: 13px; font-weight: 500; padding: 5px 8px; border-radius: calc(var(--trackops-radius) * .6); min-width: 0;
-  background: color-mix(in srgb, var(--trackops-c) 14%, var(--trackops-surface)); color: color-mix(in srgb, var(--trackops-c) 70%, black); }
+  background: color-mix(in srgb, var(--trackops-c) 14%, var(--trackops-surface)); color: color-mix(in srgb, var(--trackops-c) var(--trackops-tone, 70%), black); }
 .trackops-timetable .trackops-tt-pill i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--trackops-c); margin-right: 7px; vertical-align: 0;
   box-shadow: inset 0 0 0 1px #0000001f; }
 .trackops-timetable .trackops-tt-pill span { line-height: 1.2; }
@@ -243,9 +244,20 @@
 .trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 8px 12px; white-space: nowrap; vertical-align: middle; background: var(--trackops-surface); }
 .trackops-timetable table.trackops-tt tbody tr { border-top: 3px solid var(--trackops-line); }
 .trackops-timetable table.trackops-tt tbody tr:first-child { border-top: 0; }
-.trackops-timetable table.trackops-tt tbody tr:nth-child(even) td { background: var(--trackops-stripe); }
+.trackops-timetable table.trackops-tt tbody tr:nth-child(even) > * { background: var(--trackops-stripe); }
 .trackops-timetable table.trackops-tt .trackops-tt-station { text-align: left; font-weight: 700; position: sticky; left: 0; z-index: 1; min-width: 140px; }
-.trackops-timetable table.trackops-tt .trackops-tt-kind { padding-left: 14px; position: sticky; left: 140px; z-index: 1; }
+/* Sticks just right of the station column, whose width the script measures (a long name can't slide under it). */
+.trackops-timetable table.trackops-tt .trackops-tt-kind { padding-left: 14px; position: sticky; left: var(--trackops-st, 140px); z-index: 1; font-weight: 400; text-align: left; transition: box-shadow .15s; }
+.trackops-timetable .trackops-scrolled table.trackops-tt .trackops-tt-kind { box-shadow: 8px 0 8px -6px #0000002e; }
+/* Edge fades: right while more trains are off to the side, left (beside the frozen columns) once scrolled.
+   The script toggles them and keeps them clear of the frozen columns and the scrollbar. */
+.trackops-timetable .trackops-tt-wrap { position: relative; }
+.trackops-timetable .trackops-tt-wrap::before, .trackops-timetable .trackops-tt-wrap::after { content: ''; position: absolute; top: 3px; bottom: calc(3px + var(--trackops-sb, 0px)); width: 40px;
+  pointer-events: none; z-index: 2; opacity: 0; transition: opacity .15s; }
+.trackops-timetable .trackops-tt-wrap::before { left: var(--trackops-frozen, 0px); background: linear-gradient(to left, transparent, var(--trackops-surface)); }
+.trackops-timetable .trackops-tt-wrap::after { right: 0; background: linear-gradient(to right, transparent, var(--trackops-surface)); }
+.trackops-timetable .trackops-tt-wrap.trackops-scrolled::before, .trackops-timetable .trackops-tt-wrap.trackops-more::after { opacity: 1; }
+.trackops-timetable .trackops-scroll:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, transparent); outline-offset: 2px; }
 .trackops-timetable table.trackops-tt .trackops-tt-time { text-align: center; width: var(--trackops-tw); }
 /* Station + kind shrink to content; the filler soaks up width left over on quiet days so stripes still run full width. */
 .trackops-timetable table.trackops-tt .trackops-tt-station, .trackops-timetable table.trackops-tt .trackops-tt-kind { width: 1%; }
@@ -310,21 +322,16 @@
   .trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 8px 9px; }
   /* One frozen block: station name plus a slim muted arr/dep marker, shown only where a station has both or it's an
      arrival. Plain "Dep" rows leave the marker blank. */
-  .trackops-timetable table.trackops-tt .trackops-tt-station { min-width: 104px; max-width: 104px; white-space: normal; font-size: 13px; padding-right: 4px; }
-  .trackops-timetable table.trackops-tt .trackops-tt-kind { left: 104px; width: 30px; min-width: 30px; max-width: 30px; padding: 8px 6px 8px 0;
+  /* Names wrap between words, so the column is as wide as the longest word (Kidderminster fits whole). The cap only
+     bites on an absurdly long single word, which then breaks rather than spilling under the times. */
+  .trackops-timetable table.trackops-tt .trackops-tt-station { min-width: 0; max-width: 160px; white-space: normal; overflow-wrap: break-word; font-size: 13px; padding-right: 4px; }
+  .trackops-timetable table.trackops-tt .trackops-tt-kind { width: 30px; min-width: 30px; max-width: 30px; padding: 8px 6px 8px 0;
     font-size: 11px; font-weight: 500; color: var(--trackops-muted); text-transform: lowercase; text-align: right; }
   .trackops-timetable table.trackops-tt .trackops-tt-kind-plain { font-size: 0; }
-  .trackops-timetable table.trackops-tt tbody tr:nth-child(even) th { background: var(--trackops-stripe); }
   .trackops-timetable table.trackops-tt .trackops-tt-time { width: auto; scroll-snap-align: start; }
   /* Scroller: no scrollbar, snaps a whole train at a time (padding = frozen width so times stop clear of it). */
-  .trackops-timetable .trackops-scroll { scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: 134px; overscroll-behavior-x: contain; }
+  .trackops-timetable .trackops-scroll { scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: var(--trackops-frozen, 134px); overscroll-behavior-x: contain; }
   .trackops-timetable .trackops-scroll::-webkit-scrollbar { display: none; }
-  .trackops-timetable .trackops-tt-kind { transition: box-shadow .15s; }
-  .trackops-timetable .trackops-scrolled .trackops-tt-kind { box-shadow: 8px 0 8px -6px #0000002e; }
-  .trackops-timetable .trackops-tt-wrap { position: relative; }
-  .trackops-timetable .trackops-tt-wrap::after { content: ''; position: absolute; top: 3px; bottom: 3px; right: 0; width: 36px; pointer-events: none;
-    background: linear-gradient(to right, transparent, var(--trackops-surface)); opacity: 0; transition: opacity .15s; }
-  .trackops-timetable .trackops-tt-wrap.trackops-more::after { opacity: 1; }
   .trackops-timetable table.trackops-tt .trackops-tt-fill { display: none; }
   /* "Depart"/"Arrive" shrink to "Dep"/"Arr" so another column fits on a phone. */
   .trackops-timetable table.trackops-tt .trackops-long { display: none; }
@@ -373,6 +380,7 @@
   .trackops-timetable .trackops-skel-day { padding: 0; }
 }
 .trackops-timetable .trackops-nowrap { white-space: nowrap; }
+.trackops-timetable .trackops-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 /* Sections with no TrackOps data behind them yet. */
 .trackops-timetable .trackops-ph { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 7px; border: 1.5px dashed #c9a227; border-radius: 6px;
   font-family: var(--trackops-body); font-weight: 700; font-size: 10px; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; color: #9a7b12; background: #fff8dc; }
