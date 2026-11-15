@@ -257,6 +257,15 @@
 .trackops-timetable .trackops-tt-wrap::before { left: var(--trackops-frozen, 0px); background: linear-gradient(to left, transparent, var(--trackops-surface)); }
 .trackops-timetable .trackops-tt-wrap::after { right: 0; background: linear-gradient(to right, transparent, var(--trackops-surface)); }
 .trackops-timetable .trackops-tt-wrap.trackops-scrolled::before, .trackops-timetable .trackops-tt-wrap.trackops-more::after { opacity: 1; }
+/* Arrow buttons sit on the fades, at the frozen edge and the right edge, and appear with them. */
+.trackops-timetable .trackops-tt-nudge { position: absolute; top: 50%; z-index: 3; width: 38px; height: 38px; margin-top: -19px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; background: var(--trackops-primary); color: var(--trackops-on-primary); box-shadow: 0 2px 8px #00000033;
+  opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.trackops-timetable .trackops-tt-nudge svg { width: 18px; height: 18px; }
+.trackops-timetable .trackops-tt-nudge:hover { filter: brightness(.92); }
+.trackops-timetable .trackops-tt-nudge.trackops-prev { left: calc(var(--trackops-frozen, 0px) + 6px); }
+.trackops-timetable .trackops-tt-nudge.trackops-next { right: 6px; }
+.trackops-timetable .trackops-tt-wrap.trackops-scrolled .trackops-prev, .trackops-timetable .trackops-tt-wrap.trackops-more .trackops-next { opacity: 1; visibility: visible; }
 .trackops-timetable .trackops-scroll:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, transparent); outline-offset: 2px; }
 .trackops-timetable table.trackops-tt .trackops-tt-time { text-align: center; width: var(--trackops-tw); }
 /* Station + kind shrink to content; the filler soaks up width left over on quiet days so stripes still run full width. */

@@ -366,8 +366,12 @@
       // The label is the table's caption for screen readers; the visible copy sits outside the scroller so it stays
       // centred and still while the trains scroll. The scroller is a labelled region so a keyboard can scroll it.
       const id = `trackops-dir-${++dirSeq}`;
-      return `<div><div class="${cx('f-dir')}" id="${id}" aria-hidden="true">${label}</div><div class="${cx('tt-wrap')}"><div class="${cx('scroll')}" role="region" aria-labelledby="${id}" tabindex="0"><table class="${cx('tt')}" style="--trackops-c:${color};--trackops-tw:${(76 / Math.max(tr.length, 3)).toFixed(2)}%"><caption class="${cx('sr-only')}">${label}</caption>${head}<tbody>${body}</tbody></table></div></div></div>`;
+      return `<div><div class="${cx('f-dir')}" id="${id}" aria-hidden="true">${label}</div><div class="${cx('tt-wrap')}">${nudge(-1)}<div class="${cx('scroll')}" role="region" aria-labelledby="${id}" tabindex="0"><table class="${cx('tt')}" style="--trackops-c:${color};--trackops-tw:${(76 / Math.max(tr.length, 3)).toFixed(2)}%"><caption class="${cx('sr-only')}">${label}</caption>${head}<tbody>${body}</tbody></table></div>${nudge(1)}</div></div>`;
     }
+
+    // Arrow buttons over the edge fades; each shows only while there's more to see that way. Out of the tab order:
+    // the scroller itself is focusable and scrolls with the arrow keys.
+    const nudge = d => `<button type="button" class="${cx('tt-nudge', d < 0 ? 'prev' : 'next')}" data-nudge="${d}" tabindex="-1" aria-label="${d < 0 ? 'Earlier' : 'Later'} trains">${arrowSvg(d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7')}</button>`;
 
     // Event-only days get the wide card with the 3:1 banner crop; cards beside a timetable use the 16:9 thumb.
     const evImg = (e, wide) => {
@@ -513,6 +517,7 @@
       else if (ds.mview) { state.mobileView = ds.mview; render(); }
       else if (ds.full) openFull(ds.full, t);
       else if ('close' in ds) closeFull();
+      else if (ds.nudge) nudgeScroll(t.parentElement.querySelector(`.${cx('scroll')}`), Number(ds.nudge));
     }
 
     root.addEventListener('click', onClick);
@@ -562,9 +567,17 @@
   }
   document.addEventListener('scroll', e => e.target.classList?.contains('trackops-scroll') && syncEdges(e.target), true);
 
+  // Scroll most of a screen of trains, keeping one in view for context.
+  function nudgeScroll(el, dir) {
+    if (!el) return;
+    const frozen = parseFloat(getComputedStyle(el.parentElement).getPropertyValue('--trackops-frozen')) || 0;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: dir * Math.max(80, (el.clientWidth - frozen) * 0.8), behavior: smooth ? 'smooth' : 'auto' });
+  }
+
   // Tab and Shift+Tab cycle through the open modal rather than escaping to the page behind it.
   function trapFocus(e, box) {
-    const f = [...box.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]')].filter(x => x.getClientRects().length);
+    const f = [...box.querySelectorAll('a[href], button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]')].filter(x => x.getClientRects().length);
     if (!f.length) return;
     const first = f[0], last = f[f.length - 1], at = document.activeElement;
     if (!box.contains(at) || (e.shiftKey && at === first) || (!e.shiftKey && at === last)) {
