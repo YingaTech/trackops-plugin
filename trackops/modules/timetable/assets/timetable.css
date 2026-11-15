@@ -252,19 +252,21 @@
 /* Edge fades: right while more trains are off to the side, left (beside the frozen columns) once scrolled.
    The script toggles them and keeps them clear of the frozen columns and the scrollbar. */
 .trackops-timetable .trackops-tt-wrap { position: relative; }
-.trackops-timetable .trackops-tt-wrap::before, .trackops-timetable .trackops-tt-wrap::after { content: ''; position: absolute; top: 3px; bottom: calc(3px + var(--trackops-sb, 0px)); width: 40px;
+.trackops-timetable .trackops-tt-wrap::before, .trackops-timetable .trackops-tt-wrap::after { content: ''; position: absolute; top: 3px; bottom: calc(3px + var(--trackops-sb, 0px)); width: 48px;
   pointer-events: none; z-index: 2; opacity: 0; transition: opacity .15s; }
 .trackops-timetable .trackops-tt-wrap::before { left: var(--trackops-frozen, 0px); background: linear-gradient(to left, transparent, var(--trackops-surface)); }
 .trackops-timetable .trackops-tt-wrap::after { right: 0; background: linear-gradient(to right, transparent, var(--trackops-surface)); }
 .trackops-timetable .trackops-tt-wrap.trackops-scrolled::before, .trackops-timetable .trackops-tt-wrap.trackops-more::after { opacity: 1; }
-/* Arrow buttons sit on the fades, at the frozen edge and the right edge, and appear with them. */
-.trackops-timetable .trackops-tt-nudge { position: absolute; top: 50%; z-index: 3; width: 38px; height: 38px; margin-top: -19px; padding: 0; border: 0; border-radius: 50%;
-  display: grid; place-items: center; cursor: pointer; background: var(--trackops-primary); color: var(--trackops-on-primary); box-shadow: 0 2px 8px #00000033;
-  opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
-.trackops-timetable .trackops-tt-nudge svg { width: 18px; height: 18px; }
-.trackops-timetable .trackops-tt-nudge:hover { filter: brightness(.92); }
-.trackops-timetable .trackops-tt-nudge.trackops-prev { left: calc(var(--trackops-frozen, 0px) + 6px); }
-.trackops-timetable .trackops-tt-nudge.trackops-next { right: 6px; }
+/* Arrow buttons: small white circles centred in the fades (so they only cover the column that's already faded),
+   appearing with them. */
+.trackops-timetable .trackops-tt-nudge { position: absolute; top: 50%; z-index: 3; width: 30px; height: 30px; margin-top: -15px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; background: var(--trackops-surface); color: var(--trackops-text);
+  border: 1px solid #0000000f; box-shadow: 0 1px 2px #00000014, 0 2px 6px #0000001a;
+  opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s, box-shadow .15s, transform .15s; }
+.trackops-timetable .trackops-tt-nudge svg { width: 14px; height: 14px; stroke-width: 2.6; }
+.trackops-timetable .trackops-tt-nudge:hover { box-shadow: 0 1px 2px #0000001a, 0 4px 10px #00000024; transform: scale(1.06); }
+.trackops-timetable .trackops-tt-nudge.trackops-prev { left: calc(var(--trackops-frozen, 0px) + 9px); }
+.trackops-timetable .trackops-tt-nudge.trackops-next { right: 9px; }
 .trackops-timetable .trackops-tt-wrap.trackops-scrolled .trackops-prev, .trackops-timetable .trackops-tt-wrap.trackops-more .trackops-next { opacity: 1; visibility: visible; }
 .trackops-timetable .trackops-scroll:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, transparent); outline-offset: 2px; }
 .trackops-timetable table.trackops-tt .trackops-tt-time { text-align: center; width: var(--trackops-tw); }
