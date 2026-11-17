@@ -257,10 +257,10 @@
 .trackops-timetable .trackops-tt-wrap::before { left: var(--trackops-frozen, 0px); background: linear-gradient(to left, transparent, var(--trackops-surface)); }
 .trackops-timetable .trackops-tt-wrap::after { right: 0; background: linear-gradient(to right, transparent, var(--trackops-surface)); }
 .trackops-timetable .trackops-tt-wrap.trackops-scrolled::before, .trackops-timetable .trackops-tt-wrap.trackops-more::after { opacity: 1; }
-/* Arrow buttons: small white circles centred in the fades (so they only cover the column that's already faded),
+/* Arrow buttons: small circles in the timetable colour (glyph dark or white by luminance), centred in the fades (so they only cover the column that's already faded),
    appearing with them. */
 .trackops-timetable .trackops-tt-nudge { position: absolute; top: 50%; z-index: 3; width: 30px; height: 30px; margin-top: -15px; padding: 0; border-radius: 50%;
-  display: grid; place-items: center; cursor: pointer; background: var(--trackops-surface); color: var(--trackops-text);
+  display: grid; place-items: center; cursor: pointer; background: var(--trackops-c, var(--trackops-surface)); color: var(--trackops-ink, var(--trackops-text));
   border: 1px solid #0000000f; box-shadow: 0 1px 2px #00000014, 0 2px 6px #0000001a;
   opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s, box-shadow .15s, transform .15s; }
 .trackops-timetable .trackops-tt-nudge svg { width: 14px; height: 14px; stroke-width: 2.6; }

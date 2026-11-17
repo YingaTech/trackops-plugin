@@ -122,7 +122,9 @@
         // Off by default: the site's own look (Settings → TrackOps → Appearance) is usually what's wanted.
         if (root.dataset.branding === '1') applyBranding(railway, cfg.branding);
       }
-      state.fares = fares?.ticketTypes?.length ? fares.ticketTypes : null;
+      // Point-to-point fares ("matrix") are priced per journey, so a single sidebar price would be wrong; leave them out.
+      const flat = (fares?.ticketTypes || []).filter(t => t.pricingMode !== 'matrix');
+      state.fares = flat.length ? flat : null;
       const dates = Object.keys(state.byDate).sort().filter(d => info(d));
       if (dates.length) {
         const l = parse(dates[dates.length - 1]);
@@ -366,7 +368,7 @@
       // The label is the table's caption for screen readers; the visible copy sits outside the scroller so it stays
       // centred and still while the trains scroll. The scroller is a labelled region so a keyboard can scroll it.
       const id = `trackops-dir-${++dirSeq}`;
-      return `<div><div class="${cx('f-dir')}" id="${id}" aria-hidden="true">${label}</div><div class="${cx('tt-wrap')}">${nudge(-1)}<div class="${cx('scroll')}" role="region" aria-labelledby="${id}" tabindex="0"><table class="${cx('tt')}" style="--trackops-c:${color};--trackops-tw:${(76 / Math.max(tr.length, 3)).toFixed(2)}%"><caption class="${cx('sr-only')}">${label}</caption>${head}<tbody>${body}</tbody></table></div>${nudge(1)}</div></div>`;
+      return `<div><div class="${cx('f-dir')}" id="${id}" aria-hidden="true">${label}</div><div class="${cx('tt-wrap')}" style="--trackops-ink:${ink(color)}">${nudge(-1)}<div class="${cx('scroll')}" role="region" aria-labelledby="${id}" tabindex="0"><table class="${cx('tt')}" style="--trackops-c:${color};--trackops-tw:${(76 / Math.max(tr.length, 3)).toFixed(2)}%"><caption class="${cx('sr-only')}">${label}</caption>${head}<tbody>${body}</tbody></table></div>${nudge(1)}</div></div>`;
     }
 
     // Arrow buttons over the edge fades; each shows only while there's more to see that way. Out of the tab order:
