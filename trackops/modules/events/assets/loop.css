@@ -1,0 +1,6 @@
+/* TrackOps events loop: a plain list of events. Each event's look comes from the blocks inside it. */
+.wp-block-trackops-events-loop { list-style: none; padding: 0; }
+.wp-block-trackops-events-loop > li { display: flex; flex-direction: column; margin: 0; padding: 0; }
+.wp-block-trackops-events-loop > li::before, .wp-block-trackops-events-loop > li::marker { content: none; }
+/* A card inside an event fills it, so cards in a row are the same height. */
+.wp-block-trackops-events-loop > li > :only-child { flex: 1; margin-block: 0; }

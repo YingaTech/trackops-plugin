@@ -1,0 +1,30 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "trackops/events-loop",
+	"title": "TrackOps events loop",
+	"category": "theme",
+	"icon": "calendar-alt",
+	"description": "Upcoming events from TrackOps. Design one event with the blocks inside, connected to the TrackOps event fields; it repeats for each event.",
+	"keywords": ["events", "what's on", "query", "trackops"],
+	"textdomain": "trackops",
+	"attributes": {
+		"count": { "type": "number", "default": 3 },
+		"repeat": { "type": "string", "enum": ["once", "each"], "default": "once" },
+		"emptyText": { "type": "string", "default": "No events are coming up at the moment. Check back soon." }
+	},
+	"supports": {
+		"html": false,
+		"align": ["wide", "full"],
+		"layout": {
+			"allowSwitching": false,
+			"allowInheriting": false,
+			"allowSizingOnChildren": true,
+			"default": { "type": "grid", "columnCount": 3 }
+		},
+		"spacing": { "blockGap": true, "margin": true },
+		"interactivity": { "clientNavigation": true }
+	},
+	"editorScript": "trackops-event-blocks",
+	"style": "trackops-events-loop"
+}

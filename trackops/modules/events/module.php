@@ -9,9 +9,13 @@
  * block types reach the site without a plugin release. Everything is fetched server-side, so the
  * content is in the page source for search engines. Only the id in the URL matters: a renamed event
  * keeps working and redirects to its new name.
+ *
+ * Events can also go on any page through the "TrackOps events loop" block (blocks.php).
  */
 
 defined('ABSPATH') || exit;
+
+require_once __DIR__ . '/blocks.php';
 
 add_action('wp_enqueue_scripts', function () {
     [$css, $ver] = trackops_asset('modules/events/assets/events.css');
@@ -204,6 +208,61 @@ function trackops_event_runs(array $dates): array
 }
 
 /**
+ * The events as entries, soonest first: [event, run of days]. With $each, an event on several
+ * separate dates has an entry for each run of them; without, one entry at its next run.
+ *
+ * @param array $events From trackops_events_matching(), so dates are upcoming and sorted.
+ */
+function trackops_event_entries(array $events, bool $each): array
+{
+    $entries = [];
+    foreach ($events as $e) {
+        $runs = trackops_event_runs($e['dates']);
+        foreach ($each ? $runs : array_slice($runs, 0, 1) as $run) {
+            $entries[] = [$e, $run];
+        }
+    }
+    usort($entries, fn ($a, $b) => [$a[1][0], $a[0]['name']] <=> [$b[1][0], $b[0]['name']]);
+
+    return $entries;
+}
+
+/**
+ * An entry as the fields a page can show, for the events loop block and its bindings. Text is
+ * HTML-escaped, ready to drop into a paragraph or heading; 'title' is the name linked to the event's page.
+ */
+function trackops_event_fields(array $e, array $run): array
+{
+    [$when] = trackops_event_dates($run);
+    $others = array_values(array_diff($e['dates'], $run));
+    [$also, $alsoCount] = trackops_event_dates($others);
+    $url = trackops_event_url($e);
+
+    return [
+        'key' => $e['id'] . '@' . $run[0],
+        'name' => esc_html($e['name']),
+        'title' => sprintf('<a href="%s">%s</a>', esc_url($url), esc_html($e['name'])),
+        'url' => $url,
+        'when' => esc_html($when),
+        'also' => esc_html(match (true) {
+            ! $others => '',
+            $alsoCount > 0 => '+ ' . $alsoCount . ' more dates',
+            default => 'Also ' . $also,
+        }),
+        'summary' => esc_html($e['summary'] ?? ''),
+        'tag' => esc_html($e['tag'] ?? ''),
+        'image' => esc_url_raw((string) ($e['image'] ?? ($e['thumb'] ?? ''))),
+        'soon' => esc_html(match (true) {
+            ! empty($e['comingSoon']) => 'Tickets coming soon',
+            empty($e['onSale']) && ! empty($e['onSaleAt']) => 'Tickets on sale ' . wp_date('j F', strtotime($e['onSaleAt'])),
+            default => '',
+        }),
+        'color' => sanitize_hex_color($e['color'] ?? '') ?: '',
+        'dates' => $run,
+    ];
+}
+
+/**
  * One entry in the listing: an event on one run of days, with its other dates mentioned.
  * The same markup is a row in the list layout and a card in the grid.
  */
@@ -314,14 +373,7 @@ function trackops_events_index(): array
     $events = trackops_events_matching($r['body']['events'] ?? [], $query);
     $filtered = $query['q'] !== '' || $query['from'] !== '' || $query['to'] !== '';
 
-    // An entry for each run of days, so an event on several separate dates shows on each of them.
-    $entries = [];
-    foreach ($events as $e) {
-        foreach (trackops_event_runs($e['dates']) as $run) {
-            $entries[] = [$e, $run];
-        }
-    }
-    usort($entries, fn ($a, $b) => [$a[1][0], $a[0]['name']] <=> [$b[1][0], $b[0]['name']]);
+    $entries = trackops_event_entries($events, true);
 
     $html = '';
     if ($filtered) {
