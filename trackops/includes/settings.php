@@ -32,6 +32,10 @@ function trackops_settings(): array
         'railway' => '',
         'api' => TRACKOPS_DEFAULT_API,
         'book_url' => '',
+        'events_path' => 'events',
+        'events_title' => 'Events',
+        'events_intro' => '',
+        'events_view' => 'list',
         'colours' => [],
         'radius' => '',
         'btn_radius' => '',
@@ -46,6 +50,12 @@ function trackops_settings(): array
 function trackops_clean_font(string $value): string
 {
     return trim(preg_replace('/[^A-Za-z0-9 ,\'"()\-_]/', '', $value));
+}
+
+/** A site path like "plan/events": lowercase slug segments, no leading or trailing slash. */
+function trackops_clean_path(string $value): string
+{
+    return implode('/', array_filter(array_map('sanitize_title', explode('/', $value))));
 }
 
 /** The Appearance settings as CSS variables, in the layer above TrackOps branding (see timetable.css). */
@@ -81,7 +91,7 @@ function trackops_appearance_css(): string
 
     $decl = implode(' ', array_map(fn ($k, $v) => "{$k}: {$v};", array_keys($vars), $vars));
 
-    return "@layer trackops-defaults, trackops-brand, trackops-settings;\n@layer trackops-settings { .trackops-timetable { {$decl} } }";
+    return "@layer trackops-defaults, trackops-brand, trackops-settings;\n@layer trackops-settings { .trackops-timetable, .trackops-events { {$decl} } }";
 }
 
 add_action('admin_menu', function () {
@@ -116,6 +126,10 @@ add_action('admin_init', function () {
                 'railway' => preg_replace('/\D/', '', (string) ($input['railway'] ?? '')),
                 'api' => $api !== '' ? untrailingslashit($api) : TRACKOPS_DEFAULT_API,
                 'book_url' => esc_url_raw(trim($input['book_url'] ?? '')),
+                'events_path' => trackops_clean_path((string) ($input['events_path'] ?? '')) ?: 'events',
+                'events_title' => sanitize_text_field($input['events_title'] ?? '') ?: 'Events',
+                'events_intro' => wp_kses_post(trim($input['events_intro'] ?? '')),
+                'events_view' => ($input['events_view'] ?? '') === 'grid' ? 'grid' : 'list',
                 'colours' => $colours,
                 'radius' => $px($input['radius'] ?? ''),
                 'btn_radius' => $px($input['btn_radius'] ?? ''),
@@ -153,6 +167,32 @@ function trackops_settings_page(): void
                     <td>
                         <input id="trackops-book" name="<?php echo $field('book_url'); ?>" type="url" class="regular-text" value="<?php echo esc_attr($s['book_url']); ?>" placeholder="https://example.org/book/">
                         <p class="description">The page with the TrackOps booking widget. Book buttons link here, straight to the chosen day or event. Leave blank to hide them.</p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="trackops-events-path">Events page</label></th>
+                    <td>
+                        <code><?php echo esc_html(home_url('/')); ?></code><input id="trackops-events-path" name="<?php echo $field('events_path'); ?>" type="text" class="regular-text" value="<?php echo esc_attr($s['events_path']); ?>" placeholder="events">
+                        <p class="description">Where the plugin shows your upcoming events. Each event's page sits below it. No WordPress page is needed; don't use the address of one you already have.</p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="trackops-events-title">Events page title</label></th>
+                    <td><input id="trackops-events-title" name="<?php echo $field('events_title'); ?>" type="text" class="regular-text" value="<?php echo esc_attr($s['events_title']); ?>" placeholder="Events"></td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="trackops-events-intro">Events page intro</label></th>
+                    <td><textarea id="trackops-events-intro" name="<?php echo $field('events_intro'); ?>" rows="4" class="large-text"><?php echo esc_textarea($s['events_intro']); ?></textarea>
+                        <p class="description">Shown above the events. Optional; blank lines start a new paragraph.</p></td>
+                </tr>
+                <tr>
+                    <th scope="row">Events page layout</th>
+                    <td>
+                        <fieldset><legend class="screen-reader-text">Events page layout</legend>
+                            <label><input type="radio" name="<?php echo $field('events_view'); ?>" value="list" <?php checked($s['events_view'], 'list'); ?>> List</label><br>
+                            <label><input type="radio" name="<?php echo $field('events_view'); ?>" value="grid" <?php checked($s['events_view'], 'grid'); ?>> Grid</label>
+                        </fieldset>
+                        <p class="description">How the events page first appears. Visitors can switch between the two.</p>
                     </td>
                 </tr>
                 <tr>
@@ -210,6 +250,7 @@ function trackops_settings_page(): void
         </form>
         <h2>Usage</h2>
         <p>Add <code>[trackops_timetable]</code> to any page. It spans the full page width; use <code>[trackops_timetable width="content"]</code> to keep it inside the page's column.</p>
+        <p>Events are listed at <a href="<?php echo esc_url(home_url('/' . $s['events_path'] . '/')); ?>"><?php echo esc_html(home_url('/' . $s['events_path'] . '/')); ?></a>.</p>
     </div>
     <?php
 }

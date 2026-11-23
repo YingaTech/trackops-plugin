@@ -84,6 +84,7 @@
     const railway = root.dataset.railway;
     const base = `${(root.dataset.api || '').replace(/\/+$/, '')}/railways/${encodeURIComponent(railway)}`;
     const bookUrl = root.dataset.book || '';
+    const eventsUrl = root.dataset.events || '';
     const TODAY = todayIso();
     const now = parse(TODAY);
 
@@ -380,9 +381,14 @@
       const src = wide ? e.image || e.thumb : e.thumb;
       return src ? `<img src="${esc(src)}" alt="">` : '';
     };
+    // An event's page (events module). Only the id matters to the server; the name is for reading.
+    const eventLink = e => eventsUrl && e.id
+      ? `${eventsUrl}${[e.name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), e.id].filter(Boolean).join('-')}/`
+      : '';
     const evActions = (e, date) => {
-      const href = bookLink(date, e.id);
-      return href ? `<div class="${cx('ev-actions')}"><a class="${cx('ev-book')}" href="${esc(href)}">Book</a></div>` : '';
+      const href = e.comingSoon ? '' : bookLink(date, e.id);
+      const more = eventLink(e);
+      return e.comingSoon || href || more ? `<div class="${cx('ev-actions')}">${e.comingSoon ? `<span class="${cx('ev-soon')}">Tickets coming soon</span>` : ''}${href ? `<a class="${cx('ev-book')}" href="${esc(href)}">Book</a>` : ''}${more ? `<a class="${cx('ev-more')}" href="${esc(more)}">More about this event</a>` : ''}</div>` : '';
     };
 
     // Placeholder until opening times come from TrackOps.

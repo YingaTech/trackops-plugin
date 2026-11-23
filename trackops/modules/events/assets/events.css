@@ -1,0 +1,148 @@
+/*
+ * TrackOps events: the listing (list or grid, with its search bar) and the frame around an event's page.
+ * Scoped under .trackops-events and themed with the same variables and layers as the timetable (see timetable.css);
+ * Settings → TrackOps → Appearance applies here too. The event page itself is dressed by TrackOps' own stylesheet.
+ */
+
+@layer trackops-defaults, trackops-brand, trackops-settings;
+
+@layer trackops-defaults {
+.trackops-events {
+  --trackops-primary: #3d6b4f;
+  --trackops-on-primary: #fff;
+  --trackops-secondary: #d98b2b;
+  --trackops-text: #33302b;
+  --trackops-heading-color: var(--trackops-text);
+  --trackops-heading-case: none;
+  --trackops-muted: #7a746b;
+  --trackops-line: #e6e1d8;
+  --trackops-surface: #fff;
+  --trackops-radius: 12px;
+  --trackops-btn-radius: 999px;
+}
+}
+
+.trackops-events { container: trackops-events / inline-size; font-family: var(--trackops-body); color: var(--trackops-text); text-align: left; }
+.trackops-events *, .trackops-events *::before, .trackops-events *::after { box-sizing: border-box; }
+.trackops-events img { max-width: 100%; height: auto; border: 0; box-shadow: none; margin: 0; }
+
+.trackops-events .trackops-tag { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.4; background: var(--trackops-secondary); color: #fff; border-radius: 4px; padding: 2px 7px; }
+.trackops-events .trackops-ev-notice { margin: 0; padding: 32px 0; color: var(--trackops-muted); }
+
+/* ---------- listing ---------- */
+.trackops-events .trackops-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.trackops-events .trackops-ev-intro { margin-bottom: 28px; max-width: 70ch; font-size: 1.1em; line-height: 1.55; }
+.trackops-events .trackops-ev-intro > :first-child { margin-top: 0; }
+.trackops-events .trackops-ev-intro > :last-child { margin-bottom: 0; }
+
+/* Toolbar: search, date range, Find events, then the layout switch. One row on wide pages, stacked on narrow ones. */
+.trackops-events .trackops-ev-filter { display: flex; align-items: center; gap: 6px; margin: 0 0 32px; padding: 6px; background: var(--trackops-surface);
+  border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); }
+.trackops-events .trackops-ev-filter label { display: flex; align-items: center; gap: 10px; height: 48px; margin: 0; padding: 0 12px; border-radius: 8px; cursor: text; font-weight: 400; }
+.trackops-events .trackops-ev-filter label:focus-within { box-shadow: inset 0 0 0 2px var(--trackops-primary); }
+.trackops-events .trackops-ev-filter input:not([type=hidden]) { all: unset; box-sizing: border-box; min-width: 0; height: 100%; font: inherit; font-size: 16px; color: var(--trackops-text); background: transparent; }
+.trackops-events .trackops-ev-filter input::placeholder { color: var(--trackops-muted); opacity: 1; }
+.trackops-events .trackops-ev-filter input::-webkit-search-cancel-button { cursor: pointer; }
+.trackops-events .trackops-ev-filter input::-webkit-calendar-picker-indicator { cursor: pointer; }
+.trackops-events .trackops-ev-search { flex: 1 1 auto; min-width: 0; }
+.trackops-events .trackops-ev-search svg { width: 18px; height: 18px; flex: none; color: var(--trackops-muted); }
+.trackops-events .trackops-ev-search input { flex: 1; }
+.trackops-events .trackops-ev-day { flex: none; position: relative; }
+.trackops-events .trackops-ev-day::before { content: ""; position: absolute; left: -3px; top: 10px; bottom: 10px; width: 1px; background: var(--trackops-line); }
+.trackops-events .trackops-ev-day span { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--trackops-muted); }
+.trackops-events .trackops-ev-day input { width: 9.5em; }
+.trackops-events .trackops-ev-filter button { flex: none; height: 48px; margin: 0; padding: 0 22px; border: 0; border-radius: var(--trackops-btn-radius); background: var(--trackops-primary);
+  color: var(--trackops-on-primary); font-family: var(--trackops-body, inherit); font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: normal; text-transform: none; cursor: pointer; box-shadow: none; }
+.trackops-events .trackops-ev-filter button:hover { filter: brightness(1.1); }
+.trackops-events .trackops-ev-filter button:focus-visible { outline: 3px solid var(--trackops-primary); outline-offset: 2px; }
+.trackops-events .trackops-ev-views { display: flex; gap: 2px; flex: none; margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--trackops-line); }
+.trackops-events .trackops-ev-views a { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 700;
+  color: var(--trackops-muted); text-decoration: none; box-shadow: none; }
+.trackops-events .trackops-ev-views a:hover { color: var(--trackops-text); }
+.trackops-events .trackops-ev-views a[aria-current] { color: var(--trackops-primary); background: color-mix(in srgb, var(--trackops-primary) 10%, var(--trackops-surface)); }
+.trackops-events .trackops-ev-views a:focus-visible { outline: 3px solid var(--trackops-primary); outline-offset: 1px; }
+.trackops-events .trackops-ev-views svg { width: 16px; height: 16px; fill: currentColor; }
+
+@container trackops-events (width < 860px) {
+  .trackops-events .trackops-ev-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trackops-events .trackops-ev-search { grid-column: 1 / -1; }
+  .trackops-events .trackops-ev-day { background: color-mix(in srgb, var(--trackops-line) 35%, var(--trackops-surface)); }
+  .trackops-events .trackops-ev-day::before { content: none; }
+  .trackops-events .trackops-ev-day input { width: auto; flex: 1; }
+  .trackops-events .trackops-ev-day span { min-width: 2.6em; }
+  .trackops-events .trackops-ev-filter button { grid-column: 1 / -1; }
+  .trackops-events .trackops-ev-views { grid-column: 1 / -1; justify-content: center; margin: 0; padding: 6px 0 0; border-left: 0; border-top: 1px solid var(--trackops-line); }
+  .trackops-events .trackops-ev-views a { flex: 1; justify-content: center; }
+}
+@container trackops-events (width < 520px) {
+  .trackops-events .trackops-ev-filter { grid-template-columns: minmax(0, 1fr); }
+}
+
+.trackops-events .trackops-ev-count { margin: -16px 0 24px; font-size: 15px; color: var(--trackops-muted); }
+.trackops-events .trackops-ev-count a { color: var(--trackops-primary); font-weight: 700; }
+.trackops-events .trackops-ev-items ul { list-style: none; margin: 0; padding: 0; }
+.trackops-events .trackops-ev-item { position: relative; margin: 0; padding: 0; }
+.trackops-events .trackops-ev-item::before { content: none; }
+.trackops-events .trackops-ev-item img, .trackops-events .trackops-ev-noimg { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--trackops-radius); }
+.trackops-events .trackops-ev-noimg { background: color-mix(in srgb, var(--trackops-c) 25%, var(--trackops-surface)); }
+.trackops-events .trackops-ev-date span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--trackops-muted); }
+.trackops-events .trackops-ev-date b { display: block; font-family: var(--trackops-heading, inherit); font-size: 30px; line-height: 1.1; font-weight: 800; color: var(--trackops-heading-color); }
+.trackops-events .trackops-ev-body { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.trackops-events .trackops-ev-body p { margin: 0; }
+.trackops-events .trackops-ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 14px; line-height: 1.4; }
+.trackops-events .trackops-ev-when { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.trackops-events .trackops-ev-when i { width: 10px; height: 10px; border-radius: 50%; background: var(--trackops-c); flex: none; }
+.trackops-events .trackops-ev-when span { color: var(--trackops-muted); font-weight: 400; }
+.trackops-events .trackops-ev-body h3 { margin: 0; padding: 0; font-family: var(--trackops-heading, inherit); font-size: 24px; line-height: 1.2; font-weight: 800;
+  color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); letter-spacing: normal; }
+.trackops-events .trackops-ev-body h3 a { color: inherit; text-decoration: none; box-shadow: none; }
+/* The whole item is the link. */
+.trackops-events .trackops-ev-body h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--trackops-radius); }
+.trackops-events .trackops-ev-body h3 a:focus-visible { outline: none; }
+.trackops-events .trackops-ev-body h3 a:focus-visible::after { outline: 3px solid var(--trackops-primary); outline-offset: 4px; }
+.trackops-events .trackops-ev-item:hover h3 { color: var(--trackops-primary); }
+.trackops-events .trackops-ev-summary { font-size: 16px; line-height: 1.55; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.trackops-events .trackops-ev-soon { font-size: 15px; font-weight: 700; color: var(--trackops-primary); }
+
+/* List: under month headings, a date, a bar in the event's colour, the words, the picture on the right. */
+.trackops-events[data-view="list"] .trackops-ev-month + .trackops-ev-month { margin-top: 24px; }
+.trackops-events[data-view="list"] .trackops-ev-month h2 { display: flex; align-items: center; gap: 16px; margin: 0 0 4px; padding: 0; font-family: var(--trackops-body, inherit);
+  font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: normal; text-transform: none; color: var(--trackops-text); }
+.trackops-events[data-view="list"] .trackops-ev-month h2::after { content: ""; flex: 1; height: 1px; background: var(--trackops-line); }
+.trackops-events[data-view="list"] .trackops-ev-item { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 36%); grid-template-areas: "date body media";
+  column-gap: 28px; padding: 24px 0; }
+.trackops-events[data-view="list"] .trackops-ev-date { grid-area: date; text-align: center; padding-top: 2px; }
+.trackops-events[data-view="list"] .trackops-ev-media { grid-area: media; }
+.trackops-events[data-view="list"] .trackops-ev-body { grid-area: body; align-self: stretch; padding: 2px 0 2px 24px; border-left: 4px solid var(--trackops-c); }
+.trackops-events[data-view="list"] .trackops-ev-item:hover img { filter: brightness(1.05); }
+
+@container trackops-events (width < 640px) {
+  .trackops-events[data-view="list"] .trackops-ev-item { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "media media" "date body"; gap: 14px; }
+  .trackops-events[data-view="list"] .trackops-ev-body { padding-left: 14px; }
+  .trackops-events[data-view="list"] .trackops-ev-date b { font-size: 24px; }
+  .trackops-events .trackops-ev-body h3 { font-size: 20px; }
+}
+
+/* Grid: one flat grid of cards (the month groups step aside), the date as a badge on the picture. */
+.trackops-events[data-view="grid"] .trackops-ev-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 24px; }
+.trackops-events[data-view="grid"] .trackops-ev-month, .trackops-events[data-view="grid"] .trackops-ev-items ul { display: contents; }
+.trackops-events[data-view="grid"] .trackops-ev-month h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.trackops-events[data-view="grid"] .trackops-ev-item { display: flex; flex-direction: column; background: var(--trackops-surface); border: 1px solid var(--trackops-line);
+  border-radius: var(--trackops-radius); overflow: hidden; transition: box-shadow .15s, transform .15s; }
+.trackops-events[data-view="grid"] .trackops-ev-item:hover { box-shadow: 0 6px 20px rgb(0 0 0 / .1); transform: translateY(-2px); }
+.trackops-events[data-view="grid"] .trackops-ev-item img, .trackops-events[data-view="grid"] .trackops-ev-noimg { aspect-ratio: 16 / 9; border-radius: 0; }
+.trackops-events[data-view="grid"] .trackops-ev-date { position: absolute; top: 12px; left: 12px; min-width: 52px; padding: 5px 8px 6px; text-align: center; background: var(--trackops-surface);
+  border-top: 4px solid var(--trackops-c); border-radius: 8px; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+.trackops-events[data-view="grid"] .trackops-ev-date span { font-size: 11px; }
+.trackops-events[data-view="grid"] .trackops-ev-date b { font-size: 22px; }
+.trackops-events[data-view="grid"] .trackops-ev-body { flex: 1; gap: 8px; padding: 16px 18px 20px; }
+.trackops-events[data-view="grid"] .trackops-ev-body h3 { font-size: 20px; line-height: 1.25; }
+.trackops-events[data-view="grid"] .trackops-ev-summary { font-size: 15px; line-height: 1.45; color: var(--trackops-muted); }
+.trackops-events[data-view="grid"] .trackops-ev-soon { margin-top: auto; padding-top: 4px; }
+.trackops-events[data-view="grid"] .trackops-ev-body h3 a:focus-visible::after { outline-offset: -3px; }
+
+/* ---------- one event ---------- */
+.trackops-events .trackops-ev-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.trackops-events .trackops-ev-back { color: var(--trackops-primary); font-weight: 600; font-size: 15px; text-decoration: none; box-shadow: none; }
+.trackops-events .trackops-ev-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.trackops-events .trackops-ev-lede { margin: 0; font-size: 1.15em; line-height: 1.55; }

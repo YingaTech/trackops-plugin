@@ -17,12 +17,15 @@ define('TRACKOPS_URL', plugin_dir_url(__FILE__));
 define('TRACKOPS_DEFAULT_API', 'https://api.trackops.uk/v1');
 
 require_once TRACKOPS_DIR . 'includes/settings.php';
+require_once TRACKOPS_DIR . 'includes/api.php';
+require_once TRACKOPS_DIR . 'includes/routes.php';
 
 /**
  * Modules live in modules/<slug>/module.php and stand alone. Each one registers its own shortcode
- * and assets; the core only holds the shared settings (API URL, railway ID).
+ * or plugin page (includes/routes.php) and assets; the core only holds the shared settings (API URL,
+ * railway ID), the server-side API reader and the routing.
  */
-const TRACKOPS_MODULES = ['timetable'];
+const TRACKOPS_MODULES = ['timetable', 'events'];
 
 foreach (TRACKOPS_MODULES as $trackops_module) {
     require_once TRACKOPS_DIR . "modules/{$trackops_module}/module.php";
