@@ -11,7 +11,8 @@
 	"attributes": {
 		"count": { "type": "number", "default": 3 },
 		"repeat": { "type": "string", "enum": ["once", "each"], "default": "once" },
-		"emptyText": { "type": "string", "default": "No events are coming up at the moment. Check back soon." }
+		"emptyText": { "type": "string", "default": "No events are coming up at the moment. Check back soon." },
+		"search": { "type": "boolean", "default": false }
 	},
 	"supports": {
 		"html": false,

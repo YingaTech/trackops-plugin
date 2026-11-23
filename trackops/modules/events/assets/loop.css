@@ -4,3 +4,5 @@
 .wp-block-trackops-events-loop > li::before, .wp-block-trackops-events-loop > li::marker { content: none; }
 /* A card inside an event fills it, so cards in a row are the same height. */
 .wp-block-trackops-events-loop > li > :only-child { flex: 1; margin-block: 0; }
+/* Search mode: link to the full events listing for the same words. */
+.trackops-events-loop-more { margin: 14px 0 0; font-weight: 700; }

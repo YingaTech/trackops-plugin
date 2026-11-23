@@ -11,6 +11,11 @@
  *   <!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"trackops/event","args":{"key":"when"}}}}} -->
  *
  * Keys: see TRACKOPS_EVENT_FIELDS. A bound block with nothing to show (no tag, no image) is left out.
+ *
+ * With "search" on (for a theme's search results template) the loop shows only events matching the
+ * site search (?s=), once each, with a "See all" link to the events listing searched for the same
+ * words when there are more. With no search or no match it renders nothing, and so does a Group
+ * with the class "trackops-hide-if-no-events" around it (a heading above the loop goes too).
  */
 
 defined('ABSPATH') || exit;
@@ -50,22 +55,34 @@ add_action('init', function () {
 });
 
 /** The loop's entries: upcoming events, soonest first, as the fields bindings read. */
-function trackops_events_loop_entries(int $count, bool $each): array
+function trackops_events_loop_entries(int $count, bool $each, string $q = '', ?int &$total = null): array
 {
+    $total = 0;
     $r = trackops_api_get('ticketing/events');
     if ($r['status'] !== 200) {
         return [];
     }
-    $events = trackops_events_matching($r['body']['events'] ?? [], ['q' => '', 'from' => '', 'to' => '']);
-    $entries = array_slice(trackops_event_entries($events, $each), 0, max(1, min(24, $count)));
+    $events = trackops_events_matching($r['body']['events'] ?? [], ['q' => $q, 'from' => '', 'to' => '']);
+    $all = trackops_event_entries($events, $each);
+    $total = count($all);
+    $entries = array_slice($all, 0, max(1, min(24, $count)));
 
     return array_map(fn ($entry) => trackops_event_fields(...$entry), $entries);
 }
 
 function trackops_render_events_loop(array $attrs, string $content, WP_Block $block): string
 {
-    $entries = trackops_events_loop_entries((int) ($attrs['count'] ?? 3), ($attrs['repeat'] ?? 'once') === 'each');
+    $search = ! empty($attrs['search']);
+    $q = $search ? trim(mb_substr((string) get_query_var('s'), 0, 100)) : '';
+    if ($search && $q === '') {
+        return '';
+    }
+    // A search lists each matching event once (at its next date), as the events listing's count does.
+    $entries = trackops_events_loop_entries((int) ($attrs['count'] ?? 3), ! $search && ($attrs['repeat'] ?? 'once') === 'each', $q, $total);
 
+    if (! $entries && $search) {
+        return '';
+    }
     if (! $entries) {
         $empty = trim((string) ($attrs['emptyText'] ?? ''));
 
@@ -84,8 +101,26 @@ function trackops_render_events_loop(array $attrs, string $content, WP_Block $bl
         $items .= sprintf('<li class="wp-block-trackops-event"%s>%s</li>', $fields['color'] ? ' style="--trackops-event-color:' . esc_attr($fields['color']) . '"' : '', $inner);
     }
 
-    return '<ul ' . get_block_wrapper_attributes() . '>' . $items . '</ul>';
+    $html = '<ul ' . get_block_wrapper_attributes() . '>' . $items . '</ul>';
+    if ($search && $total > count($entries)) {
+        $html .= sprintf(
+            '<p class="trackops-events-loop-more"><a href="%s">%s</a></p>',
+            esc_url(trackops_events_list_url(['q' => $q])),
+            esc_html(sprintf('See all %d events matching “%s”', $total, $q))
+        );
+    }
+
+    return $html;
 }
+
+// A Group with the class "trackops-hide-if-no-events" is left out when no event loop inside it shows events.
+add_filter('render_block_core/group', function ($html, $parsed) {
+    if (! str_contains($parsed['attrs']['className'] ?? '', 'trackops-hide-if-no-events')) {
+        return $html;
+    }
+
+    return str_contains($html, '<li class="wp-block-trackops-event"') ? $html : '';
+}, 10, 2);
 
 // A block bound to an event field that the event doesn't have (no tag, no image) is left out, not shown empty.
 add_filter('render_block', function ($html, $parsed, $instance) {

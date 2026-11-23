@@ -8,7 +8,7 @@
     useBlockProps, useInnerBlocksProps, InnerBlocks, InspectorControls, BlockContextProvider,
     __experimentalUseBlockPreview: useBlockPreview, store: blockEditorStore,
   } = wp.blockEditor;
-  const { PanelBody, RangeControl, SelectControl, TextControl, Notice } = wp.components;
+  const { PanelBody, RangeControl, SelectControl, TextControl, ToggleControl, Notice } = wp.components;
   const { useSelect } = wp.data;
   const apiFetch = wp.apiFetch;
 
@@ -62,7 +62,7 @@
   });
 
   function Edit({ attributes, setAttributes, clientId, __unstableLayoutClassNames: layoutClassNames }) {
-    const { count, repeat, emptyText } = attributes;
+    const { count, repeat, emptyText, search } = attributes;
     const [entries, setEntries] = useState(null);
     const [error, setError] = useState(false);
     const [activeKey, setActiveKey] = useState(null);
@@ -90,7 +90,11 @@
           onChange: v => setAttributes({ repeat: v }),
           help: repeat === 'once' ? 'Each event appears once; its other dates can be shown with the "Other dates" field.' : 'An event on separate dates appears for each of them. Consecutive days stay together.',
         }),
-        el(TextControl, { label: 'When there are no events', value: emptyText, onChange: v => setAttributes({ emptyText: v }), help: 'Leave blank to show nothing.', __next40pxDefaultSize: true })
+        el(ToggleControl, {
+          label: 'Match the site search', checked: !!search, onChange: v => setAttributes({ search: v }), __nextHasNoMarginBottom: true,
+          help: search ? 'For a search results template: only events matching the search are shown, once each, with a link to see them all. Nothing shows when none match.' : 'Shows upcoming events.',
+        }),
+        !search && el(TextControl, { label: 'When there are no events', value: emptyText, onChange: v => setAttributes({ emptyText: v }), help: 'Leave blank to show nothing.', __next40pxDefaultSize: true })
       )
     );
 
