@@ -251,7 +251,10 @@ function trackops_event_fields(array $e, array $run): array
         }),
         'summary' => esc_html($e['summary'] ?? ''),
         'tag' => esc_html($e['tag'] ?? ''),
-        'image' => esc_url_raw((string) ($e['image'] ?? ($e['thumb'] ?? ''))),
+        // TrackOps frames two crops: 'thumb' (16:9, for listings and cards) and 'image' (3:1 banner).
+        // Each must be drawn at its own ratio, or the framing chosen in TrackOps is lost.
+        'image' => esc_url_raw((string) ($e['thumb'] ?? ($e['image'] ?? ''))),
+        'banner' => esc_url_raw((string) ($e['image'] ?? '')),
         'soon' => esc_html(match (true) {
             ! empty($e['comingSoon']) => 'Tickets coming soon',
             empty($e['onSale']) && ! empty($e['onSaleAt']) => 'Tickets on sale ' . wp_date('j F', strtotime($e['onSaleAt'])),
@@ -285,7 +288,8 @@ function trackops_events_item(array $e, array $run): string
         default => 'Also ' . $also,
     };
 
-    $img = $e['image'] ?? ($e['thumb'] ?? '');
+    // The 16:9 listing crop TrackOps frames for exactly this, not the 3:1 banner.
+    $img = $e['thumb'] ?? ($e['image'] ?? '');
     $soon = match (true) {
         ! empty($e['comingSoon']) => 'Tickets coming soon',
         empty($e['onSale']) && ! empty($e['onSaleAt']) => 'Tickets on sale ' . wp_date('j F', strtotime($e['onSaleAt'])),

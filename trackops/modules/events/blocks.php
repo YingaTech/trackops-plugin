@@ -24,7 +24,8 @@ const TRACKOPS_EVENT_FIELDS = [
     'summary' => 'Summary',
     'tag' => 'Tag',
     'soon' => 'Ticket status',
-    'image' => 'Image',
+    'image' => 'Image (16:9 crop)',
+    'banner' => 'Banner (3:1 crop)',
     'url' => 'Event page address',
 ];
 

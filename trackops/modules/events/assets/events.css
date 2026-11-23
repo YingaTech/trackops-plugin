@@ -83,7 +83,8 @@
 .trackops-events .trackops-ev-items ul { list-style: none; margin: 0; padding: 0; }
 .trackops-events .trackops-ev-item { position: relative; margin: 0; padding: 0; }
 .trackops-events .trackops-ev-item::before { content: none; }
-.trackops-events .trackops-ev-item img, .trackops-events .trackops-ev-noimg { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--trackops-radius); }
+.trackops-events .trackops-ev-item img, .trackops-events .trackops-ev-noimg { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--trackops-radius); }
+/* 16:9 is the ratio TrackOps frames the listing crop at; drawing it at any other cuts off what the admin framed. */
 .trackops-events .trackops-ev-noimg { background: color-mix(in srgb, var(--trackops-c) 25%, var(--trackops-surface)); }
 .trackops-events .trackops-ev-date span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--trackops-muted); }
 .trackops-events .trackops-ev-date b { display: block; font-family: var(--trackops-heading, inherit); font-size: 30px; line-height: 1.1; font-weight: 800; color: var(--trackops-heading-color); }

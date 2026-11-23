@@ -17,7 +17,7 @@
   // Shown before the events arrive, and for blocks outside a loop.
   const SAMPLE = {
     title: '<a href="#">Event name</a>', name: 'Event name', when: 'Sat 5 Dec', also: 'Also 12 Dec',
-    summary: 'A line or two about the event, from TrackOps.', tag: 'Tag', soon: 'Tickets coming soon', image: '', url: '#',
+    summary: 'A line or two about the event, from TrackOps.', tag: 'Tag', soon: 'Tickets coming soon', image: '', banner: '', url: '#',
   };
 
   registerBlockBindingsSource({
@@ -36,7 +36,8 @@
   const bind = (attr, key) => ({ metadata: { bindings: { [attr]: { source: KEY, args: { key } } } } });
   const TEMPLATE = [
     ['core/group', { layout: { type: 'default' } }, [
-      ['core/image', { aspectRatio: '16/10', scale: 'cover', ...bind('url', 'image') }],
+      // 16:9: the ratio TrackOps frames the listing crop at.
+      ['core/image', { aspectRatio: '16/9', scale: 'cover', ...bind('url', 'image') }],
       ['core/paragraph', { fontSize: 'small', ...bind('content', 'when') }],
       ['core/heading', { level: 3, ...bind('content', 'title') }],
       ['core/paragraph', bind('content', 'summary')],
