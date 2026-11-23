@@ -92,7 +92,7 @@
 .trackops-events .trackops-ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 14px; line-height: 1.4; }
 .trackops-events .trackops-ev-when { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .trackops-events .trackops-ev-when i { width: 10px; height: 10px; border-radius: 50%; background: var(--trackops-c); flex: none; }
-.trackops-events .trackops-ev-when span { color: var(--trackops-muted); font-weight: 400; }
+.trackops-events .trackops-ev-also { color: var(--trackops-muted); }
 .trackops-events .trackops-ev-body h3 { margin: 0; padding: 0; font-family: var(--trackops-heading, inherit); font-size: 24px; line-height: 1.2; font-weight: 800;
   color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); letter-spacing: normal; }
 .trackops-events .trackops-ev-body h3 a { color: inherit; text-decoration: none; box-shadow: none; }
@@ -109,18 +109,20 @@
 .trackops-events[data-view="list"] .trackops-ev-month h2 { display: flex; align-items: center; gap: 16px; margin: 0 0 4px; padding: 0; font-family: var(--trackops-body, inherit);
   font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: normal; text-transform: none; color: var(--trackops-text); }
 .trackops-events[data-view="list"] .trackops-ev-month h2::after { content: ""; flex: 1; height: 1px; background: var(--trackops-line); }
-.trackops-events[data-view="list"] .trackops-ev-item { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 36%); grid-template-areas: "date body media";
+.trackops-events[data-view="list"] .trackops-ev-item { display: grid; grid-template-columns: minmax(56px, max-content) minmax(0, 1fr) minmax(0, 36%); grid-template-areas: "date body media";
   column-gap: 28px; padding: 24px 0; }
 .trackops-events[data-view="list"] .trackops-ev-date { grid-area: date; text-align: center; padding-top: 2px; }
 .trackops-events[data-view="list"] .trackops-ev-mo { display: none; }
+.trackops-events[data-view="list"] .trackops-ev-date.is-run b { font-size: 24px; line-height: 1.35; }
 .trackops-events[data-view="list"] .trackops-ev-media { grid-area: media; }
 .trackops-events[data-view="list"] .trackops-ev-body { grid-area: body; align-self: stretch; padding: 2px 0 2px 24px; border-left: 4px solid var(--trackops-c); }
 .trackops-events[data-view="list"] .trackops-ev-item:hover img { filter: brightness(1.05); }
 
 @container trackops-events (width < 640px) {
-  .trackops-events[data-view="list"] .trackops-ev-item { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "media media" "date body"; gap: 14px; }
+  .trackops-events[data-view="list"] .trackops-ev-item { grid-template-columns: minmax(44px, max-content) minmax(0, 1fr); grid-template-areas: "media media" "date body"; gap: 14px; }
   .trackops-events[data-view="list"] .trackops-ev-body { padding-left: 14px; }
   .trackops-events[data-view="list"] .trackops-ev-date b { font-size: 24px; }
+  .trackops-events[data-view="list"] .trackops-ev-date.is-run b { font-size: 20px; }
   .trackops-events .trackops-ev-body h3 { font-size: 20px; }
 }
 
@@ -139,6 +141,7 @@
 .trackops-events[data-view="grid"] .trackops-ev-mo { order: -1; font-size: 12px; color: var(--trackops-heading-color); }
 .trackops-events[data-view="grid"] .trackops-ev-wd { order: 1; font-size: 10px; font-weight: 600; letter-spacing: .04em; }
 .trackops-events[data-view="grid"] .trackops-ev-date b { font-size: 24px; line-height: 1; margin: 1px 0 2px; }
+.trackops-events[data-view="grid"] .trackops-ev-date.is-run b { font-size: 20px; }
 .trackops-events[data-view="grid"] .trackops-ev-body { flex: 1; gap: 8px; padding: 16px 18px 20px; }
 .trackops-events[data-view="grid"] .trackops-ev-body h3 { font-size: 20px; line-height: 1.25; }
 .trackops-events[data-view="grid"] .trackops-ev-summary { font-size: 15px; line-height: 1.45; color: var(--trackops-muted); }

@@ -148,7 +148,7 @@ function trackops_events_list_url(array $query): string
 
 /**
  * Upcoming events that match the search and have a date in the range, soonest first. Each keeps
- * only its dates in the range, so "December" shows a summer-and-Christmas event by its December dates.
+ * only its dates in the range, so "December" shows a summer-and-Christmas event only on its December dates.
  */
 function trackops_events_matching(array $events, array $query): array
 {
@@ -180,12 +180,52 @@ function trackops_events_matching(array $events, array $query): array
     return $out;
 }
 
-/** One event in the listing. The same markup is a row in the list layout and a card in the grid. */
-function trackops_events_item(array $e): string
+/**
+ * An event's dates as runs of consecutive days: a two-day gala is one run, Santa trains on
+ * 19, 20, 23 and 24 Dec are two. Each run is an entry in the listing.
+ *
+ * @param string[] $dates Y-m-d, sorted.
+ * @return string[][]
+ */
+function trackops_event_runs(array $dates): array
+{
+    $runs = [];
+    $prev = null;
+    foreach ($dates as $d) {
+        if ($prev !== null && gmdate('Y-m-d', strtotime($prev . ' +1 day')) === $d) {
+            $runs[count($runs) - 1][] = $d;
+        } else {
+            $runs[] = [$d];
+        }
+        $prev = $d;
+    }
+
+    return $runs;
+}
+
+/**
+ * One entry in the listing: an event on one run of days, with its other dates mentioned.
+ * The same markup is a row in the list layout and a card in the grid.
+ */
+function trackops_events_item(array $e, array $run): string
 {
     $tz = wp_timezone();
-    $next = DateTimeImmutable::createFromFormat('!Y-m-d', $e['dates'][0], $tz);
-    [$when, $count] = trackops_event_dates($e['dates']);
+    $first = DateTimeImmutable::createFromFormat('!Y-m-d', $run[0], $tz);
+    $last = DateTimeImmutable::createFromFormat('!Y-m-d', end($run), $tz);
+    $f = fn (DateTimeImmutable $d, string $fmt) => wp_date($fmt, $d->getTimestamp(), $tz);
+    // "Sat 2", or "Sat–Sun 2–3" for a run; the month (grid only: the list sits under month headings) likewise.
+    $span = fn (string $fmt) => $f($first, $fmt) . ($f($last, $fmt) !== $f($first, $fmt) ? '–' . $f($last, $fmt) : '');
+    $isRun = count($run) > 1;
+
+    [$when] = trackops_event_dates($run);
+    $others = array_values(array_diff($e['dates'], $run));
+    [$also, $alsoCount] = trackops_event_dates($others);
+    $also = match (true) {
+        ! $others => '',
+        $alsoCount > 0 => '+ ' . $alsoCount . ' more dates',
+        default => 'Also ' . $also,
+    };
+
     $img = $e['image'] ?? ($e['thumb'] ?? '');
     $soon = match (true) {
         ! empty($e['comingSoon']) => 'Tickets coming soon',
@@ -195,18 +235,19 @@ function trackops_events_item(array $e): string
 
     return sprintf(
         '<li class="trackops-ev-item" style="--trackops-c:%s">'
-        . '<div class="trackops-ev-date" aria-hidden="true"><span class="trackops-ev-wd">%s</span><b>%s</b><span class="trackops-ev-mo">%s</span></div>'
+        . '<div class="trackops-ev-date%s" aria-hidden="true"><span class="trackops-ev-wd">%s</span><b>%s</b><span class="trackops-ev-mo">%s</span></div>'
         . '<div class="trackops-ev-media">%s</div>'
-        . '<div class="trackops-ev-body"><p class="trackops-ev-meta">%s<span class="trackops-ev-when"><i></i>%s</span></p>'
+        . '<div class="trackops-ev-body"><p class="trackops-ev-meta">%s<span class="trackops-ev-when"><i></i>%s</span>%s</p>'
         . '<h3><a href="%s">%s</a></h3>%s%s</div></li>',
         esc_attr(sanitize_hex_color($e['color'] ?? '') ?: 'var(--trackops-secondary)'),
-        $next ? esc_html(wp_date('D', $next->getTimestamp(), $tz)) : '',
-        $next ? esc_html(wp_date('j', $next->getTimestamp(), $tz)) : '',
-        // Only the grid shows the month: the list sits under month headings.
-        $next ? esc_html(wp_date('M', $next->getTimestamp(), $tz)) : '',
+        $isRun ? ' is-run' : '',
+        esc_html($span('D')),
+        esc_html($span('j')),
+        esc_html($span('M')),
         $img ? '<img src="' . esc_url($img) . '" alt="" loading="lazy" decoding="async">' : '<span class="trackops-ev-noimg"></span>',
         ! empty($e['tag']) ? '<span class="trackops-tag">' . esc_html($e['tag']) . '</span>' : '',
-        esc_html($when) . ($count ? ' <span>· ' . $count . ' dates</span>' : ''),
+        esc_html($when),
+        $also !== '' ? '<span class="trackops-ev-also">' . esc_html($also) . '</span>' : '',
         esc_url(trackops_event_url($e)),
         esc_html($e['name']),
         ! empty($e['summary']) ? '<p class="trackops-ev-summary">' . esc_html($e['summary']) . '</p>' : '',
@@ -283,9 +324,17 @@ function trackops_events_index(): array
     }
 
     if ($events) {
-        $months = [];
+        // An entry for each run of days, so an event on several separate dates shows on each of them.
+        $entries = [];
         foreach ($events as $e) {
-            $months[substr($e['dates'][0], 0, 7)][] = trackops_events_item($e);
+            foreach (trackops_event_runs($e['dates']) as $run) {
+                $entries[] = [$e, $run];
+            }
+        }
+        usort($entries, fn ($a, $b) => [$a[1][0], $a[0]['name']] <=> [$b[1][0], $b[0]['name']]);
+        $months = [];
+        foreach ($entries as [$e, $run]) {
+            $months[substr($run[0], 0, 7)][] = trackops_events_item($e, $run);
         }
         $html .= '<div class="trackops-ev-items">';
         foreach ($months as $ym => $items) {
