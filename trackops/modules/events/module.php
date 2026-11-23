@@ -195,13 +195,15 @@ function trackops_events_item(array $e): string
 
     return sprintf(
         '<li class="trackops-ev-item" style="--trackops-c:%s">'
-        . '<div class="trackops-ev-date" aria-hidden="true"><span>%s</span><b>%s</b></div>'
+        . '<div class="trackops-ev-date" aria-hidden="true"><span class="trackops-ev-wd">%s</span><b>%s</b><span class="trackops-ev-mo">%s</span></div>'
         . '<div class="trackops-ev-media">%s</div>'
         . '<div class="trackops-ev-body"><p class="trackops-ev-meta">%s<span class="trackops-ev-when"><i></i>%s</span></p>'
         . '<h3><a href="%s">%s</a></h3>%s%s</div></li>',
         esc_attr(sanitize_hex_color($e['color'] ?? '') ?: 'var(--trackops-secondary)'),
         $next ? esc_html(wp_date('D', $next->getTimestamp(), $tz)) : '',
         $next ? esc_html(wp_date('j', $next->getTimestamp(), $tz)) : '',
+        // Only the grid shows the month: the list sits under month headings.
+        $next ? esc_html(wp_date('M', $next->getTimestamp(), $tz)) : '',
         $img ? '<img src="' . esc_url($img) . '" alt="" loading="lazy" decoding="async">' : '<span class="trackops-ev-noimg"></span>',
         ! empty($e['tag']) ? '<span class="trackops-tag">' . esc_html($e['tag']) . '</span>' : '',
         esc_html($when) . ($count ? ' <span>· ' . $count . ' dates</span>' : ''),

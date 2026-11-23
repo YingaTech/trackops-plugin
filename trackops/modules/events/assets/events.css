@@ -112,6 +112,7 @@
 .trackops-events[data-view="list"] .trackops-ev-item { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 36%); grid-template-areas: "date body media";
   column-gap: 28px; padding: 24px 0; }
 .trackops-events[data-view="list"] .trackops-ev-date { grid-area: date; text-align: center; padding-top: 2px; }
+.trackops-events[data-view="list"] .trackops-ev-mo { display: none; }
 .trackops-events[data-view="list"] .trackops-ev-media { grid-area: media; }
 .trackops-events[data-view="list"] .trackops-ev-body { grid-area: body; align-self: stretch; padding: 2px 0 2px 24px; border-left: 4px solid var(--trackops-c); }
 .trackops-events[data-view="list"] .trackops-ev-item:hover img { filter: brightness(1.05); }
@@ -133,8 +134,11 @@
 .trackops-events[data-view="grid"] .trackops-ev-item img, .trackops-events[data-view="grid"] .trackops-ev-noimg { aspect-ratio: 16 / 9; border-radius: 0; }
 .trackops-events[data-view="grid"] .trackops-ev-date { position: absolute; top: 12px; left: 12px; min-width: 52px; padding: 5px 8px 6px; text-align: center; background: var(--trackops-surface);
   border-top: 4px solid var(--trackops-c); border-radius: 8px; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
-.trackops-events[data-view="grid"] .trackops-ev-date span { font-size: 11px; }
-.trackops-events[data-view="grid"] .trackops-ev-date b { font-size: 22px; }
+/* Month on top (there are no month headings here), the day, then the weekday small. */
+.trackops-events[data-view="grid"] .trackops-ev-date { display: flex; flex-direction: column; align-items: center; }
+.trackops-events[data-view="grid"] .trackops-ev-mo { order: -1; font-size: 12px; color: var(--trackops-heading-color); }
+.trackops-events[data-view="grid"] .trackops-ev-wd { order: 1; font-size: 10px; font-weight: 600; letter-spacing: .04em; }
+.trackops-events[data-view="grid"] .trackops-ev-date b { font-size: 24px; line-height: 1; margin: 1px 0 2px; }
 .trackops-events[data-view="grid"] .trackops-ev-body { flex: 1; gap: 8px; padding: 16px 18px 20px; }
 .trackops-events[data-view="grid"] .trackops-ev-body h3 { font-size: 20px; line-height: 1.25; }
 .trackops-events[data-view="grid"] .trackops-ev-summary { font-size: 15px; line-height: 1.45; color: var(--trackops-muted); }
