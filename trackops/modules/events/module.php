@@ -314,24 +314,25 @@ function trackops_events_index(): array
     $events = trackops_events_matching($r['body']['events'] ?? [], $query);
     $filtered = $query['q'] !== '' || $query['from'] !== '' || $query['to'] !== '';
 
+    // An entry for each run of days, so an event on several separate dates shows on each of them.
+    $entries = [];
+    foreach ($events as $e) {
+        foreach (trackops_event_runs($e['dates']) as $run) {
+            $entries[] = [$e, $run];
+        }
+    }
+    usort($entries, fn ($a, $b) => [$a[1][0], $a[0]['name']] <=> [$b[1][0], $b[0]['name']]);
+
     $html = '';
     if ($filtered) {
         $html .= sprintf(
             '<p class="trackops-ev-count" role="status">%s · <a href="%s">Clear search</a></p>',
-            esc_html(sprintf(_n('%d event found', '%d events found', count($events)), count($events))),
+            esc_html(sprintf(_n('%d event found', '%d events found', count($entries)), count($entries))),
             esc_url(trackops_events_list_url(['view' => $query['view'], 'default' => $query['default']]))
         );
     }
 
-    if ($events) {
-        // An entry for each run of days, so an event on several separate dates shows on each of them.
-        $entries = [];
-        foreach ($events as $e) {
-            foreach (trackops_event_runs($e['dates']) as $run) {
-                $entries[] = [$e, $run];
-            }
-        }
-        usort($entries, fn ($a, $b) => [$a[1][0], $a[0]['name']] <=> [$b[1][0], $b[0]['name']]);
+    if ($entries) {
         $months = [];
         foreach ($entries as [$e, $run]) {
             $months[substr($run[0], 0, 7)][] = trackops_events_item($e, $run);
