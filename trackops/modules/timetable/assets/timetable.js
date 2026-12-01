@@ -143,7 +143,7 @@
         state.days[date] = (d.timetables || []).map(t => ({
           name: t.name, description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
           trains: (t.trains || []).map(tr => ({
-            dir: tr.direction, dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
+            dir: tr.direction, dirLabel: tr.directionLabel || (tr.direction === 'UP' ? 'Up' : 'Down'), dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
             times: (tr.times || []).filter(x => x.time).map(x => [x.name, kindOf(x.type), x.time]),
           })),
         }));
@@ -364,7 +364,7 @@
       const head = tr.some(x => note(x.t)) ? `<thead><tr><td class="${cx('tt-station')}"></td><td class="${cx('tt-kind')}"></td>${tr.map(x => `<th scope="col">${esc(note(x.t))}</th>`).join('')}<td class="${cx('tt-fill')}"></td></tr></thead>` : '';
       // Label from where these trains actually start and go (furthest call), not the line ends.
       const calls = list.flatMap(t => t.times.map(x => pos(x[0])));
-      const label = `Starting at ${esc(order[Math.min(...calls)])}, ${dir === 'UP' ? 'up' : 'down'} to ${esc(order[Math.max(...calls)])}`;
+      const label = `Starting at ${esc(order[Math.min(...calls)])}, ${esc(list[0].dirLabel.toLowerCase())} to ${esc(order[Math.max(...calls)])}`;
       // Train columns are sized as if there are at least 3, so quiet days line up with busy ones.
       // The label is the table's caption for screen readers; the visible copy sits outside the scroller so it stays
       // centred and still while the trains scroll. The scroller is a labelled region so a keyboard can scroll it.
