@@ -150,8 +150,14 @@
       try {
         const d = await getJson(`${base}/timetables/dates/${date}`);
         // An event's timetable goes by the event's name: the timetable's own is often an internal variant name.
+        // When the event has more than one timetable that day, each adds its own name so the headings differ.
+        const evName = t => typeof t.event?.name === 'string' ? t.event.name.trim() : '';
+        const evKey = t => t.event?.id ?? evName(t);
+        const perEvent = new Map();
+        (d.timetables || []).forEach(t => { if (evName(t)) perEvent.set(evKey(t), (perEvent.get(evKey(t)) || 0) + 1); });
+        const ttName = t => !evName(t) ? t.name : perEvent.get(evKey(t)) > 1 && t.name ? `${evName(t)} - ${t.name}` : evName(t);
         state.days[date] = (d.timetables || []).map(t => ({
-          name: (typeof t.event?.name === 'string' && t.event.name.trim()) || t.name, ownName: t.name || '', description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
+          name: ttName(t), ownName: t.name || '', description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
           trains: (t.trains || []).map(tr => ({
             from: tr.from || (tr.times || []).find(x => x.time)?.name || '',
             dir: tr.direction, dirLabel: tr.directionLabel || (tr.direction === 'UP' ? 'Up' : 'Down'), dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
