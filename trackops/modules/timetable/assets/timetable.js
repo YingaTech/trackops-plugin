@@ -3,7 +3,7 @@
  * Reads the TrackOps public API straight from the browser. No build step and no dependencies.
  *
  * Mount: <div class="trackops-timetable" data-trackops-timetable data-api="…/v1" data-railway="4" data-book="…">
- * Parts of a day's timetable switch on and off with data-opening-times, data-good-to-know, data-loco-roster and
+ * Parts switch on and off with data-fares, data-opening-times, data-good-to-know, data-loco-roster and
  * data-train-locos ("1" or "0"; opening times default off, the rest on).
  */
 (function () {
@@ -88,6 +88,7 @@
     const bookUrl = root.dataset.book || '';
     const eventsUrl = root.dataset.events || '';
     const show = {
+      fares: root.dataset.fares !== '0',
       open: root.dataset.openingTimes === '1',
       notes: root.dataset.goodToKnow !== '0',
       roster: root.dataset.locoRoster !== '0',
@@ -264,9 +265,9 @@
       </button>`;
     }
 
-    // Sidebar: fares straight from the API's ticket types, plus a Gift Aid placeholder.
+    // Sidebar: fares straight from the API's ticket types.
     function faresCard() {
-      if (!state.fares) return '';
+      if (!show.fares || !state.fares) return '';
       const types = state.fares;
       const groups = {};
       types.forEach(t => (groups[t.group || ''] ||= []).push(t));
@@ -279,7 +280,6 @@
             ${ts.map(t => `<tr><td>${esc(t.label.trim())}</td>${!t.price ? `<td colspan="2">Free</td>` : `<td>${money(t.price)}</td><td>${t.donationPrice ? money(t.donationPrice) : ''}</td>`}</tr>`).join('')}
           </tbody>`).join('')}
         </table>
-        <p class="${cx('gift-aid')}">${PH}Choose the ${esc(state.donationLabel)} and Gift Aid it, and we can claim an extra 25% at no cost to you.</p>
       </div>`;
     }
 
