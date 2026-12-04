@@ -30,12 +30,21 @@ function trackops_timetable_skeleton(): string
 
 add_shortcode('trackops_timetable', function ($atts) {
     $s = trackops_settings();
-    $atts = shortcode_atts([
+    $defaults = [
         'railway' => $s['railway'],
         'book_url' => $s['book_url'],
         // "full" breaks out of the theme's content column to the page edges; "content" stays inside it.
         'width' => 'full',
-    ], $atts, 'trackops_timetable');
+    ];
+    // Each part of a day's timetable: the setting, unless the shortcode says yes or no.
+    foreach (TRACKOPS_TIMETABLE_PARTS as $key => [$attr]) {
+        $defaults[$attr] = $s[$key] ? 'yes' : 'no';
+    }
+    $atts = shortcode_atts($defaults, $atts, 'trackops_timetable');
+    $show = [];
+    foreach (TRACKOPS_TIMETABLE_PARTS as $key => [$attr]) {
+        $show[$attr] = filter_var($atts[$attr], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $s[$key];
+    }
 
     $railway = preg_replace('/\D/', '', (string) $atts['railway']);
 
@@ -49,12 +58,17 @@ add_shortcode('trackops_timetable', function ($atts) {
     wp_enqueue_script('trackops-timetable');
 
     return sprintf(
-        '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s" data-branding="%s">' . trackops_timetable_skeleton() . '</div>',
+        '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s" data-branding="%s"'
+            . ' data-opening-times="%s" data-good-to-know="%s" data-loco-roster="%s" data-train-locos="%s">' . trackops_timetable_skeleton() . '</div>',
         $atts['width'] === 'content' ? '' : ' trackops-bleed',
         esc_attr($s['api']),
         esc_attr($railway),
         esc_attr(esc_url($atts['book_url'])),
         esc_attr(esc_url(trackops_route_url('events'))),
         $s['use_branding'] ? '1' : '0',
+        $show['opening_times'] ? '1' : '0',
+        $show['good_to_know'] ? '1' : '0',
+        $show['loco_roster'] ? '1' : '0',
+        $show['train_locos'] ? '1' : '0',
     );
 });

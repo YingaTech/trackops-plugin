@@ -43,8 +43,23 @@ function trackops_settings(): array
         'font_body' => '',
         'heading_upper' => false,
         'use_branding' => false,
+        'tt_opening_times' => false,
+        'tt_good_to_know' => true,
+        'tt_loco_roster' => true,
+        'tt_train_locos' => true,
     ], is_array($saved) ? $saved : []);
 }
+
+/**
+ * The parts of a day's timetable that can be switched off: setting key => [shortcode attribute, label, help].
+ * Opening times are off by default: TrackOps has nowhere to set them yet, so the section only shows sample hours.
+ */
+const TRACKOPS_TIMETABLE_PARTS = [
+    'tt_opening_times' => ['opening_times', 'Opening times', 'Sample hours only for now - opening times can’t be set in TrackOps yet. Leave this off on a live site.'],
+    'tt_good_to_know' => ['good_to_know', 'Good to know', 'Notes for the day, written on its timetables and events in TrackOps.'],
+    'tt_loco_roster' => ['loco_roster', 'Loco roster', 'The locos running that day and the trains each one hauls.'],
+    'tt_train_locos' => ['train_locos', 'Locos in train headings', 'Each train’s loco, small under the train at the top of the timetable.'],
+];
 
 /** A CSS font-family list, or a var(--…) reference to a theme preset. Nothing that could close the rule. */
 function trackops_clean_font(string $value): string
@@ -121,6 +136,10 @@ add_action('admin_init', function () {
                 }
             }
             $px = fn ($v) => is_numeric(trim((string) $v)) ? (string) max(0, min(999, (int) $v)) : '';
+            $parts = [];
+            foreach (array_keys(TRACKOPS_TIMETABLE_PARTS) as $key) {
+                $parts[$key] = ! empty($input[$key]);
+            }
 
             return [
                 'railway' => preg_replace('/\D/', '', (string) ($input['railway'] ?? '')),
@@ -137,7 +156,7 @@ add_action('admin_init', function () {
                 'font_body' => trackops_clean_font((string) ($input['font_body'] ?? '')),
                 'heading_upper' => ! empty($input['heading_upper']),
                 'use_branding' => ! empty($input['use_branding']),
-            ];
+            ] + $parts;
         },
     ]);
 });
@@ -204,6 +223,21 @@ function trackops_settings_page(): void
                 </tr>
             </table>
 
+            <h2>Timetable</h2>
+            <table class="form-table" role="presentation">
+                <tr>
+                    <th scope="row">Show on a day’s timetable</th>
+                    <td>
+                        <fieldset><legend class="screen-reader-text">Show on a day’s timetable</legend>
+                            <?php foreach (TRACKOPS_TIMETABLE_PARTS as $key => [, $label, $help]) : ?>
+                                <p><label><input name="<?php echo $field($key); ?>" type="checkbox" value="1" <?php checked($s[$key]); ?>> <?php echo esc_html($label); ?></label></p>
+                                <p class="description" style="margin: 0 0 10px 24px"><?php echo esc_html($help); ?></p>
+                            <?php endforeach; ?>
+                        </fieldset>
+                    </td>
+                </tr>
+            </table>
+
             <h2>Appearance</h2>
             <p>Match these to your site. Leave any blank to use the default. Timetable and event colours from TrackOps only appear as small dots and icons.</p>
             <table class="form-table" role="presentation">
@@ -250,6 +284,7 @@ function trackops_settings_page(): void
         </form>
         <h2>Usage</h2>
         <p>Add <code>[trackops_timetable]</code> to any page. It spans the full page width; use <code>[trackops_timetable width="content"]</code> to keep it inside the page's column.</p>
+        <p>Each part under Timetable can be switched on or off for one timetable, whatever the setting above: <code>opening_times</code>, <code>good_to_know</code>, <code>loco_roster</code> and <code>train_locos</code>, each <code>yes</code> or <code>no</code>. For example <code>[trackops_timetable loco_roster="no"]</code>.</p>
         <p>Events are listed at <a href="<?php echo esc_url(home_url('/' . $s['events_path'] . '/')); ?>"><?php echo esc_html(home_url('/' . $s['events_path'] . '/')); ?></a>.</p>
     </div>
     <?php

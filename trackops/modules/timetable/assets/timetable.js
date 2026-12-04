@@ -3,6 +3,8 @@
  * Reads the TrackOps public API straight from the browser. No build step and no dependencies.
  *
  * Mount: <div class="trackops-timetable" data-trackops-timetable data-api="…/v1" data-railway="4" data-book="…">
+ * Parts of a day's timetable switch on and off with data-opening-times, data-good-to-know, data-loco-roster and
+ * data-train-locos ("1" or "0"; opening times default off, the rest on).
  */
 (function () {
   'use strict';
@@ -85,6 +87,12 @@
     const base = `${(root.dataset.api || '').replace(/\/+$/, '')}/railways/${encodeURIComponent(railway)}`;
     const bookUrl = root.dataset.book || '';
     const eventsUrl = root.dataset.events || '';
+    const show = {
+      open: root.dataset.openingTimes === '1',
+      notes: root.dataset.goodToKnow !== '0',
+      roster: root.dataset.locoRoster !== '0',
+      trainLocos: root.dataset.trainLocos !== '0',
+    };
     const TODAY = todayIso();
     const now = parse(TODAY);
 
@@ -425,12 +433,15 @@
 
       // Only timetables with public trains get a table. One without trains could mean many things (facilities-only
       // day, times still to come, ...) and the API doesn't say which, so we never guess: we show the railway's own
-      // description of it if there is one, and otherwise no message, just what's open.
+      // description of it if there is one, then what's open and good to know; with none of those, only that there are
+      // no times to show.
       const day = loaded.filter(t => t.trains.length);
       if (!day.length && !i?.events.length) {
         const notes = loaded.filter(t => t.description).map(t => `<section class="${cx('f-sec')}" style="--trackops-c:${t.color}">
             <h3><i></i>${esc(t.name)}</h3><p class="${cx('tt-desc')}">${esc(t.description)}</p></section>`).join('');
-        const body = loaded.length ? notes + openSection(state.stations) + notesSection() : `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`;
+        const extra = notes + (show.open ? openSection(state.stations) : '') + (show.notes ? notesSection() : '');
+        const body = !loaded.length ? `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`
+          : extra || `<div class="${cx('f-none')}">There are no train times to show for this date.</div>`;
         return `<article class="${cx('full')}">${head}<div class="${cx('f-body solo', loaded.length ? 'quiet' : '')}"><div class="${cx('f-main')}">${body}</div></div></article>`;
       }
       const noTimetable = i && !day.length;
@@ -450,7 +461,7 @@
         if (!locos.has(l)) locos.set(l, []);
         if (tr.dir === 'UP' && tr.times[0]?.[0] === S[0]) locos.get(l).push(tr.dep);
       })));
-      const roster = locos.size ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><div class="${cx('roster')}">${[...locos].map(([l, ts]) =>
+      const roster = !show.roster ? '' : locos.size ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><div class="${cx('roster')}">${[...locos].map(([l, ts]) =>
           `<div class="${cx('loco')}"><span class="${cx('loco-img')}">${PHOTO_ICON}</span><div><b>${esc(l)}</b><span>${ts.length ? `Departs ${esc(S[0])} ${ts.sort().join(' & ')}` : 'Running today'}</span></div></div>`
         ).join('')}</div></section>`
         : (day.length ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><p class="${cx('p-none')}">The loco roster for this date hasn't been released yet.</p></section>` : '');
@@ -461,7 +472,7 @@
           <div class="${cx('f-main')}">${day.length ? tables : `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`}</div>
           <aside class="${cx('f-side')}">
             ${book && day.length ? `<a class="${cx('btn solid')}" href="${esc(book)}">Book tickets for ${fmt(date, { day: 'numeric', month: 'short' })}</a>` : ''}
-            ${events}${day.length ? openSection(S) : ''}${roster}${day.length ? notesSection() : ''}
+            ${events}${day.length && show.open ? openSection(S) : ''}${roster}${day.length && show.notes ? notesSection() : ''}
           </aside>
         </div>`}
       </article>`;
