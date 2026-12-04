@@ -502,7 +502,7 @@
       })));
       const photos = new Map();
       day.forEach(t => t.trains.forEach(tr => tr.photos.forEach(([n, src]) => photos.has(n) || photos.set(n, src))));
-      const locoImg = l => photos.has(l) ? `<img src="${esc(photos.get(l))}" alt="${esc(l)}" loading="lazy">` : PHOTO_ICON;
+      const locoImg = l => photos.has(l) ? `<img src="${esc(photos.get(l))}" alt="" loading="lazy">` : PHOTO_ICON;
       const lineOrder = st => { const n = S.indexOf(st); return n < 0 ? S.length : n; };
       const andList = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} & ${xs[xs.length - 1]}` : xs[0];
       const departures = from => from.size
