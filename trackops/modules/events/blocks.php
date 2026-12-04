@@ -98,6 +98,14 @@ function trackops_render_events_loop(array $attrs, string $content, WP_Block $bl
     $items = '';
     foreach ($entries as $fields) {
         $inner = (new WP_Block($template, $context + ['trackops/event' => $fields]))->render(['dynamic' => false]);
+        // The event's Name link stretches over the whole event (loop.css). With no Name link, its Button does.
+        if (! str_contains($inner, 'trackops-ev-link')) {
+            $tags = new WP_HTML_Tag_Processor($inner);
+            if ($tags->next_tag(['tag_name' => 'a', 'class_name' => 'trackops-ev-button'])) {
+                $tags->add_class('trackops-ev-link');
+                $inner = $tags->get_updated_html();
+            }
+        }
         $items .= sprintf('<li class="wp-block-trackops-event"%s>%s</li>', $fields['color'] ? ' style="--trackops-event-color:' . esc_attr($fields['color']) . '"' : '', $inner);
     }
 
@@ -123,7 +131,7 @@ add_filter('render_block_core/group', function ($html, $parsed) {
 }, 10, 2);
 
 // A block bound to an event field that the event doesn't have (no tag, no image) is left out, not shown empty.
-// A Button linking to the event's page is marked as the event's link, so the whole event opens it (loop.css).
+// A Button linking to the event's page is marked, so the loop can make it the event's link when it has no Name link.
 add_filter('render_block', function ($html, $parsed, $instance) {
     $bindings = $parsed['attrs']['metadata']['bindings'] ?? null;
     if (! is_array($bindings) || ! $instance instanceof WP_Block) {
@@ -143,7 +151,7 @@ add_filter('render_block', function ($html, $parsed, $instance) {
     if (($parsed['blockName'] ?? '') === 'core/button' && ($url['source'] ?? '') === 'trackops/event' && ($url['args']['key'] ?? '') === 'url') {
         $tags = new WP_HTML_Tag_Processor($html);
         if ($tags->next_tag('a')) {
-            $tags->add_class('trackops-ev-link');
+            $tags->add_class('trackops-ev-button');
             $html = $tags->get_updated_html();
         }
     }
