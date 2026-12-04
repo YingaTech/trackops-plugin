@@ -327,8 +327,10 @@
 
 .trackops-timetable .trackops-roster { display: flex; flex-direction: column; gap: 12px; }
 .trackops-timetable .trackops-loco { display: flex; align-items: stretch; gap: 16px; padding-right: 14px; border-radius: var(--trackops-radius); background: var(--trackops-surface); border: 1px solid var(--trackops-line); overflow: hidden; }
-/* Photo slot: 4:3, filled by the loco's picture once the API has one. Grows with a long list of departures. */
-.trackops-timetable .trackops-loco-img { width: 112px; min-height: 84px; flex: none; display: grid; place-items: center; background: var(--trackops-page); color: var(--trackops-muted); }
+/* Photo slot: 4:3, with the loco's picture or a placeholder icon. Grows with a long list of departures. */
+.trackops-timetable .trackops-loco-img { position: relative; width: 112px; min-height: 84px; flex: none; display: grid; place-items: center; background: var(--trackops-page); color: var(--trackops-muted); }
+/* Out of flow, so a large thumbnail fills the slot instead of sizing it. */
+.trackops-timetable .trackops-loco-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .trackops-timetable .trackops-loco b { display: block; font-size: 15px; }
 .trackops-timetable .trackops-loco > div { align-self: center; min-width: 0; padding: 8px 0; }
 /* One line per starting station: the station, then its times. */

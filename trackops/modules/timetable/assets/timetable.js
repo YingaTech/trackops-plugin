@@ -26,7 +26,7 @@
   const colour = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '';
 
   const SPARKLE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.94 15.5a2 2 0 0 0-1.44-1.44l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/></svg>';
-  // Stand-in for the loco photo until the API provides one.
+  // Stand-in for a loco with no photo in TrackOps.
   const PHOTO_ICON = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>';
   const arrowSvg = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const isHex6 = hex => /^#[0-9a-f]{6}$/i.test(hex || '');
@@ -156,11 +156,16 @@
         const perEvent = new Map();
         (d.timetables || []).forEach(t => { if (evName(t)) perEvent.set(evKey(t), (perEvent.get(evKey(t)) || 0) + 1); });
         const ttName = t => !evName(t) ? t.name : perEvent.get(evKey(t)) > 1 && t.name ? `${evName(t)} - ${t.name}` : evName(t);
+        // Loco photos ride on the formation's vehicles; the roster matches them to its locos by display name.
+        const photos = tr => (Array.isArray(tr.formation?.vehicles) ? tr.formation.vehicles : [])
+          .filter(v => typeof v?.displayName === 'string' && typeof v.photo === 'string' && /^(https?:)?\/\//i.test(v.photo))
+          .map(v => [v.displayName, v.photo]);
         state.days[date] = (d.timetables || []).map(t => ({
           name: ttName(t), ownName: t.name || '', description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
           trains: (t.trains || []).map(tr => ({
             from: tr.from || (tr.times || []).find(x => x.time)?.name || '',
             dir: tr.direction, dirLabel: String(tr.directionLabel || (tr.direction === 'UP' ? 'Up' : 'Down')), dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
+            photos: photos(tr),
             times: (tr.times || []).filter(x => x.time).map(x => [x.name, kindOf(x.type), x.time]),
           })),
         }));
@@ -495,6 +500,9 @@
         const from = locos.get(l);
         if (tr.from && tr.dep) from.set(tr.from, (from.get(tr.from) || new Set()).add(tr.dep));
       })));
+      const photos = new Map();
+      day.forEach(t => t.trains.forEach(tr => tr.photos.forEach(([n, src]) => photos.has(n) || photos.set(n, src))));
+      const locoImg = l => photos.has(l) ? `<img src="${esc(photos.get(l))}" alt="${esc(l)}" loading="lazy">` : PHOTO_ICON;
       const lineOrder = st => { const n = S.indexOf(st); return n < 0 ? S.length : n; };
       const andList = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} & ${xs[xs.length - 1]}` : xs[0];
       const departures = from => from.size
@@ -502,7 +510,7 @@
           .map(([st, ts]) => `<span><span class="${cx('loco-from')}">${esc(st)}</span> ${esc(andList([...ts].sort()))}</span>`).join('')
         : '<span>Running today</span>';
       const roster = !show.roster ? '' : locos.size ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><div class="${cx('roster')}">${[...locos].map(([l, from]) =>
-          `<div class="${cx('loco')}"><span class="${cx('loco-img')}">${PHOTO_ICON}</span><div><b>${esc(l)}</b><span class="${cx('loco-deps')}">${departures(from)}</span></div></div>`
+          `<div class="${cx('loco')}"><span class="${cx('loco-img')}">${locoImg(l)}</span><div><b>${esc(l)}</b><span class="${cx('loco-deps')}">${departures(from)}</span></div></div>`
         ).join('')}</div></section>`
         : (day.length ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><p class="${cx('p-none')}">The loco roster for this date hasn't been released yet.</p></section>` : '');
 
