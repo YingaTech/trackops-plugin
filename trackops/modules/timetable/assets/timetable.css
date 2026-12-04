@@ -305,11 +305,14 @@
 .trackops-timetable .trackops-open-row em { font-style: normal; font-weight: 500; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .trackops-timetable .trackops-roster { display: flex; flex-direction: column; gap: 12px; }
-.trackops-timetable .trackops-loco { display: flex; align-items: center; gap: 16px; padding-right: 14px; border-radius: var(--trackops-radius); background: var(--trackops-surface); border: 1px solid var(--trackops-line); overflow: hidden; }
-/* Photo slot: 4:3, filled by the loco's picture once the API has one. */
-.trackops-timetable .trackops-loco-img { width: 112px; aspect-ratio: 4 / 3; flex: none; display: grid; place-items: center; background: var(--trackops-page); color: var(--trackops-muted); }
+.trackops-timetable .trackops-loco { display: flex; align-items: stretch; gap: 16px; padding-right: 14px; border-radius: var(--trackops-radius); background: var(--trackops-surface); border: 1px solid var(--trackops-line); overflow: hidden; }
+/* Photo slot: 4:3, filled by the loco's picture once the API has one. Grows with a long list of departures. */
+.trackops-timetable .trackops-loco-img { width: 112px; min-height: 84px; flex: none; display: grid; place-items: center; background: var(--trackops-page); color: var(--trackops-muted); }
 .trackops-timetable .trackops-loco b { display: block; font-size: 15px; }
-.trackops-timetable .trackops-loco span:not(.trackops-loco-img) { font-size: 13px; color: var(--trackops-muted); }
+.trackops-timetable .trackops-loco > div { align-self: center; min-width: 0; padding: 8px 0; }
+/* One line per starting station: the station, then its times. */
+.trackops-timetable .trackops-loco-deps { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--trackops-muted); font-variant-numeric: tabular-nums; }
+.trackops-timetable .trackops-loco-from { color: var(--trackops-text); font-weight: 500; }
 
 /* ---------- modal: the overlay is its own .trackops-timetable root (it's appended to <body>) ---------- */
 /* Generous breathing room around the modal so it doesn't feel jammed against the window edges. */

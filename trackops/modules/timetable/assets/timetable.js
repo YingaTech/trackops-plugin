@@ -152,6 +152,7 @@
         state.days[date] = (d.timetables || []).map(t => ({
           name: (typeof t.event?.name === 'string' && t.event.name.trim()) || t.name, ownName: t.name || '', description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
           trains: (t.trains || []).map(tr => ({
+            from: tr.from || (tr.times || []).find(x => x.time)?.name || '',
             dir: tr.direction, dirLabel: tr.directionLabel || (tr.direction === 'UP' ? 'Up' : 'Down'), dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
             times: (tr.times || []).filter(x => x.time).map(x => [x.name, kindOf(x.type), x.time]),
           })),
@@ -471,14 +472,22 @@
           <div class="${cx('f-dirs')}">${dirTable(t.trains, 'UP', t.color, [t.name, t.ownName], S)}${dirTable(t.trains, 'DOWN', t.color, [t.name, t.ownName], S)}</div>
         </section>`).join('');
 
-      // Engine roster: each loco with the departures it hauls from the first station.
+      // Engine roster: each loco with every departure it hauls, grouped by the station it leaves from, stations in
+      // line order: "Kidderminster 10:15 & 14:00", then "Bridgnorth 12:10" on the next line.
       const locos = new Map();
       day.forEach(t => t.trains.forEach(tr => tr.locos.forEach(l => {
-        if (!locos.has(l)) locos.set(l, []);
-        if (tr.dir === 'UP' && tr.times[0]?.[0] === S[0]) locos.get(l).push(tr.dep);
+        if (!locos.has(l)) locos.set(l, new Map());
+        const from = locos.get(l);
+        if (tr.from && tr.dep) from.set(tr.from, (from.get(tr.from) || new Set()).add(tr.dep));
       })));
-      const roster = !show.roster ? '' : locos.size ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><div class="${cx('roster')}">${[...locos].map(([l, ts]) =>
-          `<div class="${cx('loco')}"><span class="${cx('loco-img')}">${PHOTO_ICON}</span><div><b>${esc(l)}</b><span>${ts.length ? `Departs ${esc(S[0])} ${ts.sort().join(' & ')}` : 'Running today'}</span></div></div>`
+      const lineOrder = st => { const n = S.indexOf(st); return n < 0 ? S.length : n; };
+      const andList = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} & ${xs[xs.length - 1]}` : xs[0];
+      const departures = from => from.size
+        ? [...from].sort((a, b) => lineOrder(a[0]) - lineOrder(b[0]))
+          .map(([st, ts]) => `<span><span class="${cx('loco-from')}">${esc(st)}</span> ${esc(andList([...ts].sort()))}</span>`).join('')
+        : '<span>Running today</span>';
+      const roster = !show.roster ? '' : locos.size ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><div class="${cx('roster')}">${[...locos].map(([l, from]) =>
+          `<div class="${cx('loco')}"><span class="${cx('loco-img')}">${PHOTO_ICON}</span><div><b>${esc(l)}</b><span class="${cx('loco-deps')}">${departures(from)}</span></div></div>`
         ).join('')}</div></section>`
         : (day.length ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><p class="${cx('p-none')}">The loco roster for this date hasn't been released yet.</p></section>` : '');
 
