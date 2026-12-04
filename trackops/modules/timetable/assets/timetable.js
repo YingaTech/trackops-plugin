@@ -46,10 +46,10 @@
   const pill = t => `<span class="${cx('tt-pill')}" style="--trackops-c:${colour(t.color) || PRIMARY}${pillTone(t.color)}"><i></i><span>${esc(t.name)}</span></span>`;
 
   // Loading wireframes: the calendar (same markup as the server prints in module.php) and a day's timetable.
-  const SKELETON = `<div class="trackops-frame"><div class="trackops-skel" aria-busy="true" aria-label="Loading timetable">
+  const skeleton = fares => `<div class="trackops-frame"><div class="trackops-skel${fares ? '' : ' trackops-solo'}" aria-busy="true" aria-label="Loading timetable">
     <div class="trackops-skel-main trackops-cal-main"><div class="trackops-skel-head"><i></i><b></b><b></b></div>
     <div class="trackops-skel-grid">${'<i></i>'.repeat(35)}</div></div>
-    <div class="trackops-skel-side"><i></i>${'<b></b>'.repeat(7)}</div></div></div>`;
+    ${fares ? `<div class="trackops-skel-side"><i></i>${'<b></b>'.repeat(7)}</div>` : ''}</div></div>`;
   const dayRows = n => `<div class="trackops-skel-table">${'<b></b>'.repeat(n)}</div>`;
   const DAY_SKELETON = `<div class="trackops-skel trackops-skel-day" aria-busy="true" aria-label="Loading timetable">
     <div class="trackops-skel-main"><i class="trackops-skel-label"></i>${dayRows(8)}<i class="trackops-skel-label"></i>${dayRows(8)}</div>
@@ -528,7 +528,7 @@
     /* ---------- render ---------- */
     function render() {
       // The server already printed the wireframe; only draw it if it isn't there (e.g. a mount added later).
-      if (state.loading) { if (!root.querySelector('.trackops-skel')) root.innerHTML = SKELETON; return; }
+      if (state.loading) { if (!root.querySelector('.trackops-skel')) root.innerHTML = skeleton(show.fares); return; }
       if (state.error) { root.innerHTML = `<div class="${cx('frame')}"><p class="${cx('loading')}">Sorry, the timetable couldn’t be loaded. Please try again later.</p></div>`; return; }
       root.innerHTML = `<div class="${cx('frame')}">${state.mobile ? mobileTop() + (state.mobileView === 'cal' ? mobileCal() : mobileList()) : desktopMonth()}</div>`;
     }

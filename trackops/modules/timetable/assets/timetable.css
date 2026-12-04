@@ -389,6 +389,7 @@
 
 /* Loading wireframe: the calendar's shape in soft blocks with a slow shimmer, so the page doesn't jump when data lands. */
 .trackops-timetable .trackops-skel { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.trackops-timetable .trackops-skel.trackops-solo { grid-template-columns: minmax(0, 1fr); }
 .trackops-timetable .trackops-skel i, .trackops-timetable .trackops-skel b { display: block; border-radius: calc(var(--trackops-radius) * .6);
   background: linear-gradient(90deg, var(--trackops-line) 0%, color-mix(in srgb, var(--trackops-line) 40%, var(--trackops-surface)) 50%, var(--trackops-line) 100%) 0 0 / 300% 100%;
   animation: trackops-shimmer 1.6s ease-in-out infinite; }

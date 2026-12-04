@@ -19,13 +19,14 @@ add_action('wp_enqueue_scripts', function () {
     wp_register_script('trackops-timetable', $js, [], $jsVer, ['in_footer' => true, 'strategy' => 'defer']);
 });
 
-/** Loading wireframe of the calendar, shown until the script has the data. Keep in step with SKELETON in timetable.js. */
-function trackops_timetable_skeleton(): string
+/** Loading wireframe of the calendar, shown until the script has the data. Keep in step with skeleton() in timetable.js. */
+function trackops_timetable_skeleton(bool $fares = true): string
 {
-    return '<div class="trackops-frame"><div class="trackops-skel" aria-busy="true" aria-label="Loading timetable">'
+    return '<div class="trackops-frame"><div class="trackops-skel' . ($fares ? '' : ' trackops-solo') . '" aria-busy="true" aria-label="Loading timetable">'
         . '<div class="trackops-skel-main trackops-cal-main"><div class="trackops-skel-head"><i></i><b></b><b></b></div>'
         . '<div class="trackops-skel-grid">' . str_repeat('<i></i>', 35) . '</div></div>'
-        . '<div class="trackops-skel-side"><i></i>' . str_repeat('<b></b>', 7) . '</div></div></div>';
+        . ($fares ? '<div class="trackops-skel-side"><i></i>' . str_repeat('<b></b>', 7) . '</div>' : '')
+        . '</div></div>';
 }
 
 add_shortcode('trackops_timetable', function ($atts) {
@@ -42,9 +43,10 @@ add_shortcode('trackops_timetable', function ($atts) {
     }
     $atts = shortcode_atts($defaults, $atts, 'trackops_timetable');
     $parts = '';
+    $on = [];
     foreach (TRACKOPS_TIMETABLE_PARTS as $key => [$attr]) {
-        $on = filter_var($atts[$attr], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $s[$key];
-        $parts .= sprintf(' data-%s="%s"', str_replace('_', '-', $attr), $on ? '1' : '0');
+        $on[$attr] = filter_var($atts[$attr], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $s[$key];
+        $parts .= sprintf(' data-%s="%s"', str_replace('_', '-', $attr), $on[$attr] ? '1' : '0');
     }
 
     $railway = preg_replace('/\D/', '', (string) $atts['railway']);
@@ -60,7 +62,7 @@ add_shortcode('trackops_timetable', function ($atts) {
 
     return sprintf(
         '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s" data-branding="%s"%s>'
-            . trackops_timetable_skeleton() . '</div>',
+            . trackops_timetable_skeleton($on['fares']) . '</div>',
         $atts['width'] === 'content' ? '' : ' trackops-bleed',
         esc_attr($s['api']),
         esc_attr($railway),
