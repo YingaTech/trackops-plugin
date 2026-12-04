@@ -159,10 +159,13 @@
           })),
         }));
         (d.events || []).forEach(e => { state.events[e.id] = { ...state.events[e.id], ...e }; });
-        // Good to know: each timetable's notes in timetable order, then each event's.
+        // Good to know: each timetable's notes in timetable order, then each event's. Timetables from the same
+        // template (or an event's and the base one) carry the same notes, so a repeat is shown once.
+        const seen = new Set();
         state.notes[date] = [...(d.timetables || []), ...(d.events || [])].flatMap(x => Array.isArray(x.notes) ? x.notes : [])
           .filter(n => typeof n?.text === 'string' && n.text.trim())
-          .map(n => ({ title: typeof n.title === 'string' ? n.title.trim() : '', text: n.text.trim() }));
+          .map(n => ({ title: typeof n.title === 'string' ? n.title.trim() : '', text: n.text.trim() }))
+          .filter(n => { const k = n.title + '\n' + n.text; return !seen.has(k) && seen.add(k); });
       } catch (e) {
         state.dayErrors[date] = true;
       }
@@ -422,15 +425,18 @@
     // Plain text from TrackOps: a blank line starts a new paragraph, a single line break stays one.
     const paras = text => text.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
 
-    // The day's notes from its timetables and events. Notes in a row with the same heading share it, so untitled
-    // ones don't repeat "Good to know".
+    // The day's notes from its timetables and events. Every untitled note goes under one "Good to know", where the
+    // first of them falls; titled notes in a row with the same heading share it.
     function notesSection(date) {
       const groups = [];
+      let untitled = null;
       (show.notes && state.notes[date] || []).forEach(n => {
+        if (!n.title && untitled) return untitled.texts.push(n.text);
         const title = n.title || 'Good to know';
         const last = groups[groups.length - 1];
         if (last?.title === title) last.texts.push(n.text);
         else groups.push({ title, texts: [n.text] });
+        if (!n.title) untitled = groups[groups.length - 1];
       });
       return groups.map(g => `<section class="${cx('f-sec')}"><h3>${esc(g.title)}</h3><div class="${cx('notes')}">${g.texts.map(paras).join('')}</div></section>`).join('');
     }
