@@ -64,20 +64,6 @@
     return res.json();
   }
 
-  // Railway branding from TrackOps, in a cascade layer so a theme's own --trackops-* overrides still win.
-  // Repeats the layer order in case this <style> is parsed before timetable.css (which loads in the footer).
-  const branded = new Set();
-  function applyBranding(railway, b) {
-    if (!b || branded.has(railway)) return;
-    branded.add(railway);
-    const vars = [['primary', b.primary], ['secondary', b.secondary], ['accent', b.accent], ['text', b.text]]
-      .filter(([, v]) => colour(v)).map(([k, v]) => `--trackops-${k}:${v}`).join(';');
-    if (!vars) return;
-    const style = document.createElement('style');
-    style.textContent = `@layer trackops-defaults, trackops-brand, trackops-settings; @layer trackops-brand { .trackops-timetable[data-railway="${railway}"] { ${vars} } }`;
-    document.head.appendChild(style);
-  }
-
   // Timing point types collapse to the two rows a public timetable shows.
   const kindOf = t => (t === 'ARRIVE' || t === 'SET_DOWN_ONLY') ? 'ARRIVE' : 'DEPART';
 
@@ -129,8 +115,6 @@
         state.stations = (cfg.stations || []).map(s => s.name);
         state.currency = cfg.currencySymbol || state.currency;
         state.donationLabel = cfg.copy?.donationLabel || state.donationLabel;
-        // Off by default: the site's own look (Settings → TrackOps → Appearance) is usually what's wanted.
-        if (root.dataset.branding === '1') applyBranding(railway, cfg.branding);
       }
       // Point-to-point fares ("matrix") are priced per journey, so a single sidebar price would be wrong; leave them out.
       const flat = (fares?.ticketTypes || []).filter(t => t.pricingMode !== 'matrix');

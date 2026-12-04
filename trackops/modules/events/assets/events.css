@@ -1,7 +1,8 @@
 /*
  * TrackOps events: the listing (list or grid, with its search bar) and the frame around an event's page.
- * Scoped under .trackops-events and themed with the same variables and layers as the timetable (see timetable.css);
- * Settings → TrackOps → Appearance applies here too. The event page itself is dressed by TrackOps' own stylesheet.
+ * Scoped under .trackops-events and themed with the same variables and layers as the timetable (see timetable.css),
+ * so the branding profile and Settings → TrackOps → Layout apply here too. The event page itself is dressed by
+ * TrackOps' own stylesheet.
  */
 
 @layer trackops-defaults, trackops-brand, trackops-settings;

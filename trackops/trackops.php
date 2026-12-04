@@ -18,6 +18,7 @@ define('TRACKOPS_DEFAULT_API', 'https://api.trackops.uk/v1');
 
 require_once TRACKOPS_DIR . 'includes/settings.php';
 require_once TRACKOPS_DIR . 'includes/api.php';
+require_once TRACKOPS_DIR . 'includes/branding.php';
 require_once TRACKOPS_DIR . 'includes/routes.php';
 
 /**

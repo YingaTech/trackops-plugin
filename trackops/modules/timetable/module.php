@@ -12,10 +12,6 @@ add_action('wp_enqueue_scripts', function () {
     [$css, $cssVer] = trackops_asset('modules/timetable/assets/timetable.css');
     [$js, $jsVer] = trackops_asset('modules/timetable/assets/timetable.js');
     wp_register_style('trackops-timetable', $css, [], $cssVer);
-    $appearance = trackops_appearance_css();
-    if ($appearance !== '') {
-        wp_add_inline_style('trackops-timetable', $appearance);
-    }
     wp_register_script('trackops-timetable', $js, [], $jsVer, ['in_footer' => true, 'strategy' => 'defer']);
 });
 
@@ -63,14 +59,13 @@ add_shortcode('trackops_timetable', function ($atts) {
     wp_enqueue_script('trackops-timetable');
 
     return sprintf(
-        '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s" data-branding="%s"%s>'
+        '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s"%s>'
             . trackops_timetable_skeleton($on['fares']) . '</div>',
         $atts['width'] === 'content' ? '' : ' trackops-bleed',
         esc_attr($s['api']),
         esc_attr($railway),
         esc_attr(esc_url($atts['book_url'])),
         esc_attr(esc_url(trackops_route_url('events'))),
-        $s['use_branding'] ? '1' : '0',
         $parts,
     );
 });

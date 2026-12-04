@@ -7,14 +7,15 @@
  *
  * Theming, weakest first:
  *  1. the defaults below (layer trackops-defaults);
- *  2. the railway's branding colours from TrackOps, if switched on in settings (layer trackops-brand);
- *  3. Settings → TrackOps → Appearance (layer trackops-settings);
+ *  2. the colours and fonts of the railway's branding profile in TrackOps (layer trackops-brand, printed by
+ *     includes/branding.php);
+ *  3. Settings → TrackOps → Layout (layer trackops-settings);
  *  4. any `.trackops-timetable { --trackops-primary: … }` in the theme. Unlayered, so it beats all three.
  * Timetable and event colours come from TrackOps and can be anything, so they only ever appear as small dots and
- * icons; the widget itself is drawn in the site's colours.
+ * icons; the widget itself is drawn in the branding colours.
  * Only the variables are layered: the widget's rules stay unlayered so theme element styles can't beat them.
- * Fonts follow the theme: --trackops-body / --trackops-heading are unset, so text inherits the page's font
- * unless a theme sets them.
+ * Fonts: --trackops-body / --trackops-heading come from the branding profile; without one, text inherits the
+ * page's font.
  */
 
 @layer trackops-defaults, trackops-brand, trackops-settings;

@@ -10,12 +10,12 @@
 defined('ABSPATH') || exit;
 
 /**
- * GET {api}/railways/{railway}/{path}.
+ * GET {api}/railways/{railway}/{path}. $timeout is in seconds: keep it short for a read that ordinary pages make.
  *
  * @return array{status: int, body: ?array} status 200 with the decoded body, 404 when TrackOps
  *         says the thing doesn't exist, or 0 when it couldn't be reached and there's no stale copy.
  */
-function trackops_api_get(string $path, int $ttl = 300): array
+function trackops_api_get(string $path, int $ttl = 300, int $timeout = 8): array
 {
     $s = trackops_settings();
     $railway = preg_replace('/\D/', '', (string) $s['railway']);
@@ -33,7 +33,7 @@ function trackops_api_get(string $path, int $ttl = 300): array
     }
 
     $res = wp_remote_get($url, [
-        'timeout' => 8,
+        'timeout' => $timeout,
         'headers' => ['Accept' => 'application/json'],
         'user-agent' => 'TrackOps WordPress plugin/' . TRACKOPS_VERSION,
     ]);

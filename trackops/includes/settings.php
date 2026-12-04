@@ -7,23 +7,7 @@ defined('ABSPATH') || exit;
 
 const TRACKOPS_OPTION = 'trackops_settings';
 
-/**
- * Appearance fields: key => [label, CSS variable, help]. Blank means "use the plugin's default".
- * Colours are hex; the rest are typed below.
- */
-const TRACKOPS_COLOURS = [
-    'primary' => ['Main colour', '--trackops-primary', 'Buttons, today and links.'],
-    'on_primary' => ['Text on main colour', '--trackops-on-primary', 'Usually white.'],
-    'header' => ['Header colour', '--trackops-header', 'The band across the top of a day’s timetable when the day has no timetable colour. Blank uses the main colour.'],
-    'secondary' => ['Highlight colour', '--trackops-secondary', 'Special event markers and tags.'],
-    'text' => ['Text', '--trackops-text', ''],
-    'heading' => ['Headings', '--trackops-heading-color', 'Blank uses the text colour.'],
-    'muted' => ['Faint text', '--trackops-muted', 'Labels and secondary details.'],
-    'line' => ['Lines', '--trackops-line', 'Borders and dividers. Table stripes and soft fills are a lighter shade of it.'],
-    'surface' => ['Card background', '--trackops-surface', 'Usually white.'],
-];
-
-/** Saved settings merged over defaults. */
+/** Saved settings merged over defaults. Keys from older versions may still be saved; nothing reads them. */
 function trackops_settings(): array
 {
     $saved = get_option(TRACKOPS_OPTION, []);
@@ -36,13 +20,9 @@ function trackops_settings(): array
         'events_title' => 'Events',
         'events_intro' => '',
         'events_view' => 'list',
-        'colours' => [],
         'radius' => '',
         'btn_radius' => '',
-        'font_heading' => '',
-        'font_body' => '',
         'heading_upper' => false,
-        'use_branding' => false,
         'tt_fares' => true,
         'tt_opening_times' => false,
         'tt_good_to_know' => true,
@@ -64,65 +44,14 @@ const TRACKOPS_TIMETABLE_PARTS = [
     'tt_train_locos' => ['train_locos', 'Locos in train headings', 'Each train’s loco, small under the train at the top of the timetable.'],
 ];
 
-/** A CSS font-family list, or a var(--…) reference to a theme preset. Nothing that could close the rule. */
-function trackops_clean_font(string $value): string
-{
-    return trim(preg_replace('/[^A-Za-z0-9 ,\'"()\-_]/', '', $value));
-}
-
 /** A site path like "plan/events": lowercase slug segments, no leading or trailing slash. */
 function trackops_clean_path(string $value): string
 {
     return implode('/', array_filter(array_map('sanitize_title', explode('/', $value))));
 }
 
-/** The Appearance settings as CSS variables, in the layer above TrackOps branding (see timetable.css). */
-function trackops_appearance_css(): string
-{
-    $s = trackops_settings();
-    $vars = [];
-
-    foreach (TRACKOPS_COLOURS as $key => [, $var]) {
-        if (! empty($s['colours'][$key])) {
-            $vars[$var] = $s['colours'][$key];
-        }
-    }
-    if ($s['radius'] !== '') {
-        $vars['--trackops-radius'] = (int) $s['radius'] . 'px';
-    }
-    if ($s['btn_radius'] !== '') {
-        $vars['--trackops-btn-radius'] = (int) $s['btn_radius'] . 'px';
-    }
-    if ($s['font_heading'] !== '') {
-        $vars['--trackops-heading'] = $s['font_heading'];
-    }
-    if ($s['font_body'] !== '') {
-        $vars['--trackops-body'] = $s['font_body'];
-    }
-    if ($s['heading_upper']) {
-        $vars['--trackops-heading-case'] = 'uppercase';
-    }
-
-    if (! $vars) {
-        return '';
-    }
-
-    $decl = implode(' ', array_map(fn ($k, $v) => "{$k}: {$v};", array_keys($vars), $vars));
-
-    return "@layer trackops-defaults, trackops-brand, trackops-settings;\n@layer trackops-settings { .trackops-timetable, .trackops-events { {$decl} } }";
-}
-
 add_action('admin_menu', function () {
     add_options_page('TrackOps', 'TrackOps', 'manage_options', 'trackops', 'trackops_settings_page');
-});
-
-add_action('admin_enqueue_scripts', function ($hook) {
-    if ($hook !== 'settings_page_trackops') {
-        return;
-    }
-    wp_enqueue_style('wp-color-picker');
-    wp_enqueue_script('wp-color-picker');
-    wp_add_inline_script('wp-color-picker', 'jQuery(function ($) { $(".trackops-colour").wpColorPicker(); });');
 });
 
 add_action('admin_init', function () {
@@ -131,13 +60,6 @@ add_action('admin_init', function () {
         'sanitize_callback' => function ($input) {
             $input = is_array($input) ? $input : [];
             $api = esc_url_raw(trim($input['api'] ?? ''));
-            $colours = [];
-            foreach (array_keys(TRACKOPS_COLOURS) as $key) {
-                $hex = sanitize_hex_color(trim($input['colours'][$key] ?? ''));
-                if ($hex) {
-                    $colours[$key] = $hex;
-                }
-            }
             $px = fn ($v) => is_numeric(trim((string) $v)) ? (string) max(0, min(999, (int) $v)) : '';
             $parts = [];
             foreach (array_keys(TRACKOPS_TIMETABLE_PARTS) as $key) {
@@ -152,13 +74,9 @@ add_action('admin_init', function () {
                 'events_title' => sanitize_text_field($input['events_title'] ?? '') ?: 'Events',
                 'events_intro' => wp_kses_post(trim($input['events_intro'] ?? '')),
                 'events_view' => ($input['events_view'] ?? '') === 'grid' ? 'grid' : 'list',
-                'colours' => $colours,
                 'radius' => $px($input['radius'] ?? ''),
                 'btn_radius' => $px($input['btn_radius'] ?? ''),
-                'font_heading' => trackops_clean_font((string) ($input['font_heading'] ?? '')),
-                'font_body' => trackops_clean_font((string) ($input['font_body'] ?? '')),
                 'heading_upper' => ! empty($input['heading_upper']),
-                'use_branding' => ! empty($input['use_branding']),
             ] + $parts;
         },
     ]);
@@ -241,18 +159,9 @@ function trackops_settings_page(): void
                 </tr>
             </table>
 
-            <h2>Appearance</h2>
-            <p>Match these to your site. Leave any blank to use the default. Timetable and event colours from TrackOps only appear as small dots and icons.</p>
+            <h2>Layout</h2>
+            <p>Colours and fonts come from your railway's branding profile in TrackOps.</p>
             <table class="form-table" role="presentation">
-                <?php foreach (TRACKOPS_COLOURS as $key => [$label, , $help]) : ?>
-                    <tr>
-                        <th scope="row"><?php echo esc_html($label); ?></th>
-                        <td>
-                            <input name="<?php echo $field("colours][{$key}"); ?>" type="text" class="trackops-colour" value="<?php echo esc_attr($s['colours'][$key] ?? ''); ?>">
-                            <?php if ($help) : ?><p class="description"><?php echo esc_html($help); ?></p><?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
                 <tr>
                     <th scope="row"><label for="trackops-radius">Card corners</label></th>
                     <td><input id="trackops-radius" name="<?php echo $field('radius'); ?>" type="number" min="0" max="40" class="small-text" value="<?php echo esc_attr($s['radius']); ?>" placeholder="12"> px</td>
@@ -263,23 +172,8 @@ function trackops_settings_page(): void
                         <p class="description">999 makes round-ended pills.</p></td>
                 </tr>
                 <tr>
-                    <th scope="row"><label for="trackops-font-heading">Heading font</label></th>
-                    <td><input id="trackops-font-heading" name="<?php echo $field('font_heading'); ?>" type="text" class="regular-text" value="<?php echo esc_attr($s['font_heading']); ?>" placeholder="Lato, sans-serif">
-                        <p class="description">A CSS font list, or a theme preset like <code>var(--wp--preset--font-family--lato)</code>. Blank uses the page's font.</p></td>
-                </tr>
-                <tr>
-                    <th scope="row"><label for="trackops-font-body">Body font</label></th>
-                    <td><input id="trackops-font-body" name="<?php echo $field('font_body'); ?>" type="text" class="regular-text" value="<?php echo esc_attr($s['font_body']); ?>">
-                        <p class="description">Blank uses the page's font.</p></td>
-                </tr>
-                <tr>
                     <th scope="row">Headings</th>
                     <td><label><input name="<?php echo $field('heading_upper'); ?>" type="checkbox" value="1" <?php checked($s['heading_upper']); ?>> Capitals</label></td>
-                </tr>
-                <tr>
-                    <th scope="row">TrackOps branding</th>
-                    <td><label><input name="<?php echo $field('use_branding'); ?>" type="checkbox" value="1" <?php checked($s['use_branding']); ?>> Use the railway's colours from TrackOps</label>
-                        <p class="description">Applied underneath the colours above, so any colour set here still wins.</p></td>
                 </tr>
             </table>
 

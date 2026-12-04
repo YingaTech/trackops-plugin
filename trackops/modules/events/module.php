@@ -22,10 +22,6 @@ add_action('wp_enqueue_scripts', function () {
     [$js, $jsVer] = trackops_asset('modules/events/assets/events.js');
     wp_register_style('trackops-events', $css, [], $ver);
     wp_register_script('trackops-events', $js, [], $jsVer, ['in_footer' => true, 'strategy' => 'defer']);
-    $appearance = trackops_appearance_css();
-    if ($appearance !== '') {
-        wp_add_inline_style('trackops-events', $appearance);
-    }
 });
 
 trackops_add_route('events', trackops_settings()['events_path'], function (string $rest) {
