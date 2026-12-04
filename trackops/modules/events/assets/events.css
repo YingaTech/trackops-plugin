@@ -103,7 +103,9 @@
 .trackops-events .trackops-ev-body h3 a:focus-visible::after { outline: 3px solid var(--trackops-primary); outline-offset: 4px; }
 .trackops-events .trackops-ev-item:hover h3 { color: var(--trackops-primary); }
 .trackops-events .trackops-ev-summary { font-size: 16px; line-height: 1.55; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.trackops-events .trackops-ev-soon { font-size: 15px; font-weight: 700; color: var(--trackops-primary); }
+/* Ticket status in plain black and white, so it never reads as one of the event colours. */
+.trackops-events .trackops-ev-soon { display: inline-block; padding: 3px 10px; border: 1.5px solid #1f1f1f; border-radius: 4px; background: #fff; color: #1f1f1f;
+  font-size: 13px; font-weight: 700; line-height: 1.4; }
 
 /* List: under month headings, a date, a bar in the event's colour, the words, the picture on the right. */
 .trackops-events[data-view="list"] .trackops-ev-month + .trackops-ev-month { margin-top: 24px; }

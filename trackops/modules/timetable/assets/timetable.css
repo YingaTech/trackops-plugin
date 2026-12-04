@@ -151,7 +151,9 @@
 .trackops-timetable .trackops-side-card h4 { font-family: var(--trackops-heading); font-weight: 900; font-size: 18px; margin-bottom: 4px; color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); }
 .trackops-timetable .trackops-ev-actions { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
 .trackops-timetable .trackops-ev-book { background: var(--trackops-primary); color: var(--trackops-on-primary); border-radius: var(--trackops-btn-radius); padding: 7px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
-.trackops-timetable .trackops-ev-soon { font-size: 14px; font-weight: 700; color: var(--trackops-primary); }
+/* Ticket status in plain black and white, so it never reads as one of the event colours. */
+.trackops-timetable .trackops-ev-soon { display: inline-block; padding: 3px 10px; border: 1.5px solid #1f1f1f; border-radius: 4px; background: #fff; color: #1f1f1f;
+  font-size: 13px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
 .trackops-timetable .trackops-ev-book:hover { background: color-mix(in srgb, var(--trackops-primary) 85%, black); }
 .trackops-timetable .trackops-ev-more { color: var(--trackops-primary); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .trackops-timetable .trackops-ev-more:hover { text-decoration-thickness: 2px; }
