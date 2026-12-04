@@ -148,8 +148,9 @@
       if (state.days[date] || state.dayErrors[date]) return;
       try {
         const d = await getJson(`${base}/timetables/dates/${date}`);
+        // An event's timetable goes by the event's name: the timetable's own is often an internal variant name.
         state.days[date] = (d.timetables || []).map(t => ({
-          name: t.name, description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
+          name: (typeof t.event?.name === 'string' && t.event.name.trim()) || t.name, ownName: t.name || '', description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
           trains: (t.trains || []).map(tr => ({
             dir: tr.direction, dirLabel: tr.directionLabel || (tr.direction === 'UP' ? 'Up' : 'Down'), dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
             times: (tr.times || []).filter(x => x.time).map(x => [x.name, kindOf(x.type), x.time]),
@@ -342,7 +343,7 @@
       return order;
     }
 
-    function dirTable(trains, dir, color, ttName, S) {
+    function dirTable(trains, dir, color, ttNames, S) {
       const list = trains.filter(t => t.dir === dir).sort((a, b) => a.dep.localeCompare(b.dep));
       if (!list.length) return '';
       const order = dir === 'UP' ? S : [...S].reverse();
@@ -371,8 +372,8 @@
             if (!stops && r.p > x.first && r.p < x.last) return `<td class="${cx('tt-time pass')}">pass</td>`;
             return `<td class="${cx('tt-time')}"></td>`;
           }).join('')}<td class="${cx('tt-fill')}"></td></tr>`).join('');
-      // Only show per-train names when they add something beyond the timetable's own name.
-      const note = t => t.name && !ttName.toLowerCase().startsWith(t.name.toLowerCase()) ? t.name : '';
+      // Only show per-train names when they add something beyond the timetable's name (shown or own).
+      const note = t => t.name && !ttNames.some(n => n.toLowerCase().startsWith(t.name.toLowerCase())) ? t.name : '';
       const head = tr.some(x => note(x.t)) ? `<thead><tr><td class="${cx('tt-station')}"></td><td class="${cx('tt-kind')}"></td>${tr.map(x => `<th scope="col">${esc(note(x.t))}</th>`).join('')}<td class="${cx('tt-fill')}"></td></tr></thead>` : '';
       // Label from where these trains actually start and go (furthest call), not the line ends.
       const calls = list.flatMap(t => t.times.map(x => pos(x[0])));
@@ -467,7 +468,7 @@
 
       const tables = day.map(t => `<section class="${cx('f-sec')}" style="--trackops-c:${t.color}">
           ${day.length > 1 ? `<h3><i></i>${esc(t.name)}</h3>` : ''}
-          <div class="${cx('f-dirs')}">${dirTable(t.trains, 'UP', t.color, t.name, S)}${dirTable(t.trains, 'DOWN', t.color, t.name, S)}</div>
+          <div class="${cx('f-dirs')}">${dirTable(t.trains, 'UP', t.color, [t.name, t.ownName], S)}${dirTable(t.trains, 'DOWN', t.color, [t.name, t.ownName], S)}</div>
         </section>`).join('');
 
       // Engine roster: each loco with the departures it hauls from the first station.
