@@ -25,6 +25,18 @@
 .trackops-events { container: trackops-events / inline-size; font-family: var(--trackops-body); color: var(--trackops-text); text-align: left; }
 .trackops-events *, .trackops-events *::before, .trackops-events *::after { box-sizing: border-box; }
 .trackops-events img { max-width: 100%; height: auto; border: 0; box-shadow: none; margin: 0; }
+/* The listing's elements put back to plain against a theme's element rules (h3 {}, ul li {}, button {}), as in
+   timetable.css: root class plus one element (0,1,1), below the listing's own rules (0,2,0 and up). The intro is the
+   site's own writing, so it keeps the theme's styles; so does an event's page, which TrackOps' stylesheet dresses. */
+.trackops-events-list :is(h2, h3, p):where(:not(.trackops-ev-intro *)) { margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-style: normal;
+  letter-spacing: normal; text-transform: none; text-align: inherit; text-shadow: none; }
+.trackops-events-list :is(h2, h3):where(:not(.trackops-ev-intro *))::before, .trackops-events-list :is(h2, h3):where(:not(.trackops-ev-intro *))::after { content: none; }
+.trackops-events-list :is(ul, ol):where(:not(.trackops-ev-intro *)) { margin: 0; padding: 0; list-style: none; }
+.trackops-events-list li:where(:not(.trackops-ev-intro *)) { margin: 0; padding: 0; }
+.trackops-events-list li:where(:not(.trackops-ev-intro *))::before { content: none; }
+.trackops-events-list a:where(:not(.trackops-ev-intro *)) { color: inherit; text-decoration: none; box-shadow: none; border: 0; }
+.trackops-events-list button { -webkit-appearance: none; appearance: none; text-shadow: none; }
+.trackops-events-list :is(label, input) { text-transform: none; letter-spacing: normal; }
 
 .trackops-events .trackops-tag { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.4; background: var(--trackops-secondary); color: #fff; border-radius: 4px; padding: 2px 7px; }
 .trackops-events .trackops-ev-notice { margin: 0; padding: 32px 0; color: var(--trackops-muted); }
