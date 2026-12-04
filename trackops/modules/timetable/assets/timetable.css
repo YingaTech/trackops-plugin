@@ -228,7 +228,12 @@
 .trackops-timetable .trackops-f-dir { font-family: var(--trackops-heading); font-size: 20px; font-weight: 700; color: var(--trackops-heading-color); text-align: center; margin: 26px 0 14px; }
 .trackops-timetable .trackops-f-dirs > div:first-child .trackops-f-dir { margin-top: 0; }
 .trackops-timetable .trackops-f-evs { display: flex; flex-direction: column; gap: 14px; }
-.trackops-timetable .trackops-f-ev { border-radius: var(--trackops-radius); overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--trackops-c) 40%, var(--trackops-surface)); }
+.trackops-timetable .trackops-f-ev { position: relative; border-radius: var(--trackops-radius); overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--trackops-c) 40%, var(--trackops-surface)); transition: border-color .15s, box-shadow .15s; }
+/* The whole card opens the event: its "More about this event" link stretches over it. Book stays clickable on top. */
+.trackops-timetable .trackops-f-ev .trackops-ev-more::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.trackops-timetable .trackops-f-ev .trackops-ev-book { position: relative; z-index: 2; }
+.trackops-timetable .trackops-f-ev:has(.trackops-ev-more):hover { border-color: color-mix(in srgb, var(--trackops-c) 75%, var(--trackops-surface)); box-shadow: 0 6px 18px #0000001a; }
+.trackops-timetable .trackops-f-ev:hover .trackops-ev-more { text-decoration-thickness: 2px; }
 /* Images keep TrackOps' crop ratios: 16:9 thumb on cards beside a timetable, 3:1 banner on the wide card. */
 .trackops-timetable .trackops-f-ev img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
 .trackops-timetable .trackops-f-ev > div { padding: 12px 14px 14px; }

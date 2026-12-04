@@ -4,5 +4,11 @@
 .wp-block-trackops-events-loop > li::before, .wp-block-trackops-events-loop > li::marker { content: none; }
 /* A card inside an event fills it, so cards in a row are the same height. */
 .wp-block-trackops-events-loop > li > :only-child { flex: 1; margin-block: 0; }
+/* Click anywhere on an event to open it: the link to its page (a Name or Button connected to the event) stretches
+   over the whole event. Any other link or button stays clickable on top; zero specificity so a theme's own
+   positioning of one still wins. */
+.wp-block-trackops-event { position: relative; }
+.wp-block-trackops-event .trackops-ev-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+:where(.wp-block-trackops-event :is(a, button):not(.trackops-ev-link)) { position: relative; z-index: 2; }
 /* Search mode: link to the full events listing for the same words. */
 .trackops-events-loop-more { margin: 14px 0 0; font-weight: 700; }

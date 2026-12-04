@@ -123,6 +123,7 @@ add_filter('render_block_core/group', function ($html, $parsed) {
 }, 10, 2);
 
 // A block bound to an event field that the event doesn't have (no tag, no image) is left out, not shown empty.
+// A Button linking to the event's page is marked as the event's link, so the whole event opens it (loop.css).
 add_filter('render_block', function ($html, $parsed, $instance) {
     $bindings = $parsed['attrs']['metadata']['bindings'] ?? null;
     if (! is_array($bindings) || ! $instance instanceof WP_Block) {
@@ -135,6 +136,15 @@ add_filter('render_block', function ($html, $parsed, $instance) {
         $event = $instance->context['trackops/event'] ?? null;
         if (! is_array($event) || (string) ($event[$binding['args']['key'] ?? ''] ?? '') === '') {
             return '';
+        }
+    }
+
+    $url = $bindings['url'] ?? [];
+    if (($parsed['blockName'] ?? '') === 'core/button' && ($url['source'] ?? '') === 'trackops/event' && ($url['args']['key'] ?? '') === 'url') {
+        $tags = new WP_HTML_Tag_Processor($html);
+        if ($tags->next_tag('a')) {
+            $tags->add_class('trackops-ev-link');
+            $html = $tags->get_updated_html();
         }
     }
 

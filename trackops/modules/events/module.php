@@ -241,7 +241,7 @@ function trackops_event_fields(array $e, array $run): array
     return [
         'key' => $e['id'] . '@' . $run[0],
         'name' => esc_html($e['name']),
-        'title' => sprintf('<a href="%s">%s</a>', esc_url($url), esc_html($e['name'])),
+        'title' => sprintf('<a class="trackops-ev-link" href="%s">%s</a>', esc_url($url), esc_html($e['name'])),
         'url' => $url,
         'when' => esc_html($when),
         'also' => esc_html(match (true) {
