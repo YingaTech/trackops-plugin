@@ -375,7 +375,10 @@
           }).join('')}<td class="${cx('tt-fill')}"></td></tr>`).join('');
       // Only show per-train names when they add something beyond the timetable's name (shown or own).
       const note = t => t.name && !ttNames.some(n => n.toLowerCase().startsWith(t.name.toLowerCase())) ? t.name : '';
-      const head = tr.some(x => note(x.t)) ? `<thead><tr><td class="${cx('tt-station')}"></td><td class="${cx('tt-kind')}"></td>${tr.map(x => `<th scope="col">${esc(note(x.t))}</th>`).join('')}<td class="${cx('tt-fill')}"></td></tr></thead>` : '';
+      // And the train's loco(s), small underneath, unless switched off.
+      const locos = t => show.trainLocos ? t.locos.join(' & ') : '';
+      const th = t => `${note(t) ? `<span class="${cx('tt-train')}">${esc(note(t))}</span>` : ''}${locos(t) ? `<span class="${cx('tt-loco')}">${esc(locos(t))}</span>` : ''}`;
+      const head = tr.some(x => th(x.t)) ? `<thead><tr><td class="${cx('tt-station')}"></td><td class="${cx('tt-kind')}"></td>${tr.map(x => `<th scope="col">${th(x.t)}</th>`).join('')}<td class="${cx('tt-fill')}"></td></tr></thead>` : '';
       // Label from where these trains actually start and go (furthest call), not the line ends.
       const calls = list.flatMap(t => t.times.map(x => pos(x[0])));
       const label = `Starting at ${esc(order[Math.min(...calls)])}, ${esc(list[0].dirLabel.toLowerCase())} to ${esc(order[Math.max(...calls)])}`;

@@ -284,7 +284,11 @@
 .trackops-timetable table.trackops-tt .trackops-tt-station, .trackops-timetable table.trackops-tt .trackops-tt-kind { width: 1%; }
 .trackops-timetable table.trackops-tt .trackops-tt-fill { padding: 0; }
 .trackops-timetable table.trackops-tt .trackops-tt-time.trackops-pass { color: color-mix(in srgb, var(--trackops-muted) 70%, transparent); font-size: 13px; }
-.trackops-timetable table.trackops-tt thead th { font-size: 12px; font-weight: 500; color: var(--trackops-muted); padding-top: 10px; padding-bottom: 6px; text-align: center; }
+.trackops-timetable table.trackops-tt thead th { font-size: 12px; font-weight: 500; line-height: 1.25; color: var(--trackops-muted); padding-top: 10px; padding-bottom: 6px; text-align: center; vertical-align: bottom; white-space: normal; }
+/* Train name, then its loco(s) smaller and lighter. Long loco names wrap between words rather than widening the column. */
+.trackops-timetable table.trackops-tt .trackops-tt-train, .trackops-timetable table.trackops-tt .trackops-tt-loco { display: block; }
+.trackops-timetable table.trackops-tt .trackops-tt-loco { font-size: 11px; font-weight: 400; color: var(--trackops-muted); }
+.trackops-timetable table.trackops-tt .trackops-tt-train + .trackops-tt-loco { margin-top: 2px; }
 
 /* Sidebar cards: fares, open today */
 .trackops-timetable table.trackops-fares { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
