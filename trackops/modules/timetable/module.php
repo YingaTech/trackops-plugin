@@ -45,7 +45,9 @@ add_shortcode('trackops_timetable', function ($atts) {
     $parts = '';
     $on = [];
     foreach (TRACKOPS_TIMETABLE_PARTS as $key => [$attr]) {
-        $on[$attr] = filter_var($atts[$attr], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $s[$key];
+        // filter_var() reads "" as no, but an empty attribute means nothing was chosen.
+        $value = trim((string) $atts[$attr]);
+        $on[$attr] = ($value === '' ? null : filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)) ?? (bool) $s[$key];
         $parts .= sprintf(' data-%s="%s"', str_replace('_', '-', $attr), $on[$attr] ? '1' : '0');
     }
 
