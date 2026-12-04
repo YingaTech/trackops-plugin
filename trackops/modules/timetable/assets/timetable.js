@@ -101,7 +101,7 @@
       full: null, mobileView: 'cal', mobile: false,
       loading: true, error: false,
       stations: [], currency: '£', donationLabel: 'Donation', fares: null,
-      byDate: {}, events: {}, days: {}, dayErrors: {},
+      byDate: {}, events: {}, days: {}, dayErrors: {}, notes: {},
     };
     let modalEl = null;
     let dirSeq = 0;
@@ -156,6 +156,10 @@
           })),
         }));
         (d.events || []).forEach(e => { state.events[e.id] = { ...state.events[e.id], ...e }; });
+        // Good to know: each timetable's notes in timetable order, then each event's.
+        state.notes[date] = [...(d.timetables || []), ...(d.events || [])].flatMap(x => Array.isArray(x.notes) ? x.notes : [])
+          .filter(n => typeof n?.text === 'string' && n.text.trim())
+          .map(n => ({ title: typeof n.title === 'string' ? n.title.trim() : '', text: n.text.trim() }));
       } catch (e) {
         state.dayErrors[date] = true;
       }
@@ -410,10 +414,21 @@
       </section>`;
     }
 
-    // Placeholder until the free-text box is set from TrackOps timetable templates.
-    const notesSection = () => `<section class="${cx('f-sec')}"><h3>Good to know${PH}</h3>
-      <div class="${cx('notes')}"><p>Step-free access is available at most stations; please ask staff if you need a ramp.</p>
-      <p>Some stations are request stops: tell the guard when you board if you want to get off there.</p></div></section>`;
+    // Plain text from TrackOps: a blank line starts a new paragraph, a single line break stays one.
+    const paras = text => text.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+
+    // The day's notes from its timetables and events. Notes in a row with the same heading share it, so untitled
+    // ones don't repeat "Good to know".
+    function notesSection(date) {
+      const groups = [];
+      (show.notes && state.notes[date] || []).forEach(n => {
+        const title = n.title || 'Good to know';
+        const last = groups[groups.length - 1];
+        if (last?.title === title) last.texts.push(n.text);
+        else groups.push({ title, texts: [n.text] });
+      });
+      return groups.map(g => `<section class="${cx('f-sec')}"><h3>${esc(g.title)}</h3><div class="${cx('notes')}">${g.texts.map(paras).join('')}</div></section>`).join('');
+    }
 
     function fullDay(date) {
       const i = info(date);
@@ -437,9 +452,9 @@
       // no times to show.
       const day = loaded.filter(t => t.trains.length);
       if (!day.length && !i?.events.length) {
-        const notes = loaded.filter(t => t.description).map(t => `<section class="${cx('f-sec')}" style="--trackops-c:${t.color}">
+        const descs = loaded.filter(t => t.description).map(t => `<section class="${cx('f-sec')}" style="--trackops-c:${t.color}">
             <h3><i></i>${esc(t.name)}</h3><p class="${cx('tt-desc')}">${esc(t.description)}</p></section>`).join('');
-        const extra = notes + (show.open ? openSection(state.stations) : '') + (show.notes ? notesSection() : '');
+        const extra = descs + (show.open ? openSection(state.stations) : '') + notesSection(date);
         const body = !loaded.length ? `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`
           : extra || `<div class="${cx('f-none')}">There are no train times to show for this date.</div>`;
         return `<article class="${cx('full')}">${head}<div class="${cx('f-body solo', loaded.length ? 'quiet' : '')}"><div class="${cx('f-main')}">${body}</div></div></article>`;
@@ -468,11 +483,11 @@
 
       const book = bookLink(date);
       return `<article class="${cx('full')}">${head}
-        ${noTimetable ? `<div class="${cx('f-body solo')}"><div class="${cx('f-main')}">${events}</div></div>` : `<div class="${cx('f-body')}">
+        ${noTimetable ? `<div class="${cx('f-body solo')}"><div class="${cx('f-main')}">${events}${notesSection(date)}</div></div>` : `<div class="${cx('f-body')}">
           <div class="${cx('f-main')}">${day.length ? tables : `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`}</div>
           <aside class="${cx('f-side')}">
             ${book && day.length ? `<a class="${cx('btn solid')}" href="${esc(book)}">Book tickets for ${fmt(date, { day: 'numeric', month: 'short' })}</a>` : ''}
-            ${events}${day.length && show.open ? openSection(S) : ''}${roster}${day.length && show.notes ? notesSection() : ''}
+            ${events}${day.length && show.open ? openSection(S) : ''}${roster}${notesSection(date)}
           </aside>
         </div>`}
       </article>`;
