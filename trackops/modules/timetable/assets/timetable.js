@@ -160,7 +160,7 @@
           name: ttName(t), ownName: t.name || '', description: t.description || '', color: colour(t.color) || PRIMARY, event: t.event || null,
           trains: (t.trains || []).map(tr => ({
             from: tr.from || (tr.times || []).find(x => x.time)?.name || '',
-            dir: tr.direction, dirLabel: tr.directionLabel || (tr.direction === 'UP' ? 'Up' : 'Down'), dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
+            dir: tr.direction, dirLabel: String(tr.directionLabel || (tr.direction === 'UP' ? 'Up' : 'Down')), dep: tr.departure, name: tr.name, locos: tr.locomotives || [],
             times: (tr.times || []).filter(x => x.time).map(x => [x.name, kindOf(x.type), x.time]),
           })),
         }));
@@ -507,13 +507,12 @@
         : (day.length ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><p class="${cx('p-none')}">The loco roster for this date hasn't been released yet.</p></section>` : '');
 
       const book = bookLink(date);
+      // With nothing for the sidebar (no booking link, parts switched off), the timetables take the full width.
+      const side = `${book && day.length ? `<a class="${cx('btn solid')}" href="${esc(book)}">Book tickets for ${fmt(date, { day: 'numeric', month: 'short' })}</a>` : ''}${events}${day.length && show.open ? openSection(S) : ''}${roster}${notesSection(date)}`;
       return `<article class="${cx('full')}">${head}
-        ${noTimetable ? `<div class="${cx('f-body solo')}"><div class="${cx('f-main')}">${events}${notesSection(date)}</div></div>` : `<div class="${cx('f-body')}">
+        ${noTimetable ? `<div class="${cx('f-body solo')}"><div class="${cx('f-main')}">${events}${notesSection(date)}</div></div>` : `<div class="${cx('f-body', side ? '' : 'solo')}">
           <div class="${cx('f-main')}">${day.length ? tables : `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`}</div>
-          <aside class="${cx('f-side')}">
-            ${book && day.length ? `<a class="${cx('btn solid')}" href="${esc(book)}">Book tickets for ${fmt(date, { day: 'numeric', month: 'short' })}</a>` : ''}
-            ${events}${day.length && show.open ? openSection(S) : ''}${roster}${notesSection(date)}
-          </aside>
+          ${side ? `<aside class="${cx('f-side')}">${side}</aside>` : ''}
         </div>`}
       </article>`;
     }
