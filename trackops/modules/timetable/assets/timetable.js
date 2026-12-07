@@ -354,14 +354,17 @@
         const ps = t.times.map(x => pos(x[0]));
         return { t, calls, first: Math.min(...ps), last: Math.max(...ps) };
       });
+      // Stripes go by station, not by row, so a station's Arrive and Depart rows share one band.
       const rows = [];
+      let band = 0;
       order.forEach((st, p) => {
         const types = new Set(list.flatMap(t => t.times.filter(x => x[0] === st).map(x => x[1])));
         if (!types.size) return;
         const kinds = types.has('ARRIVE') && types.has('DEPART') ? ['ARRIVE', 'DEPART'] : [...types];
-        kinds.forEach((k, n) => rows.push({ st, p, k, sub: n > 0, span: kinds.length }));
+        kinds.forEach((k, n) => rows.push({ st, p, k, sub: n > 0, span: kinds.length, odd: band % 2 === 1 }));
+        band++;
       });
-      const body = rows.map(r => `<tr>
+      const body = rows.map(r => `<tr class="${cx(r.odd ? 'tt-band' : '', r.sub ? 'tt-sub' : '')}">
           ${r.sub ? '' : `<th class="${cx('tt-station')}" scope="row" rowspan="${r.span}">${esc(r.st)}</th>`}
           <th class="${cx('tt-kind', r.span > 1 || r.k === 'ARRIVE' ? '' : 'tt-kind-plain')}" scope="row">${r.k === 'ARRIVE' ? `Arr<span class="${cx('long')}">ive</span>` : `Dep<span class="${cx('long')}">art</span>`}</th>
           ${tr.map(x => {

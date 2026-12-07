@@ -271,7 +271,8 @@
 .trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 8px 12px; white-space: nowrap; vertical-align: middle; border: 0; background: var(--trackops-surface); }
 .trackops-timetable table.trackops-tt tbody tr { border-top: 3px solid var(--trackops-line); }
 .trackops-timetable table.trackops-tt tbody tr:first-child { border-top: 0; }
-.trackops-timetable table.trackops-tt tbody tr:nth-child(even) > * { background: var(--trackops-stripe); }
+.trackops-timetable table.trackops-tt tbody tr.trackops-tt-band > * { background: var(--trackops-stripe); }
+.trackops-timetable table.trackops-tt tbody tr.trackops-tt-sub { border-top: 1px solid var(--trackops-line); }
 .trackops-timetable table.trackops-tt .trackops-tt-station { text-align: left; font-weight: 700; position: sticky; left: 0; z-index: 1; min-width: 140px; }
 /* Sticks just right of the station column, whose width the script measures (a long name can't slide under it). */
 .trackops-timetable table.trackops-tt .trackops-tt-kind { padding-left: 14px; position: sticky; left: var(--trackops-st, 140px); z-index: 1; font-weight: 400; text-align: left; transition: box-shadow .15s; }
@@ -374,7 +375,9 @@
      bites on an absurdly long single word, which then breaks rather than spilling under the times. */
   .trackops-timetable table.trackops-tt .trackops-tt-station { min-width: 0; max-width: 160px; white-space: normal; overflow-wrap: break-word; font-size: 13px; padding-right: 4px; }
   .trackops-timetable table.trackops-tt .trackops-tt-kind { width: 30px; min-width: 30px; max-width: 30px; padding: 8px 6px 8px 0;
-    font-size: 11px; font-weight: 500; color: var(--trackops-muted); text-transform: lowercase; text-align: right; }
+    font-size: 12px; font-weight: 500; color: var(--trackops-muted); text-transform: lowercase; text-align: right; }
+  /* The marker is smaller than the times, so sit both on one baseline rather than centring each. */
+  .trackops-timetable table.trackops-tt tbody .trackops-tt-kind, .trackops-timetable table.trackops-tt tbody .trackops-tt-time { vertical-align: baseline; }
   .trackops-timetable table.trackops-tt .trackops-tt-kind-plain { font-size: 0; }
   .trackops-timetable table.trackops-tt .trackops-tt-time { width: auto; scroll-snap-align: start; }
   /* Scroller: no scrollbar, snaps a whole train at a time (padding = frozen width so times stop clear of it). */

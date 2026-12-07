@@ -51,13 +51,10 @@ function trackops_luminance(string $hex): float
     return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
 }
 
-/** White or near-black, whichever reads better on the colour. */
-function trackops_ink(string $hex): string
+/** White text on the primary colour, as the booking widget uses, unless the colour is too pale to read it on. */
+function trackops_on_primary(string $hex): string
 {
-    $l = trackops_luminance($hex);
-    $dark = trackops_luminance('#1f1f1f');
-
-    return 1.05 / ($l + 0.05) >= ($l + 0.05) / ($dark + 0.05) ? '#fff' : '#1f1f1f';
+    return 1.05 / (trackops_luminance($hex) + 0.05) >= 3 ? '#fff' : '#1f1f1f';
 }
 
 /**
@@ -97,7 +94,7 @@ function trackops_brand(): array
     }
     // The header band and headings already follow primary and text (see the defaults in timetable.css).
     if (isset($vars['--trackops-primary'])) {
-        $vars['--trackops-on-primary'] = trackops_ink($vars['--trackops-primary']);
+        $vars['--trackops-on-primary'] = trackops_on_primary($vars['--trackops-primary']);
     }
     // Faint text and lines are shades between the text and card colours, as the defaults are.
     if (isset($vars['--trackops-text']) || isset($vars['--trackops-surface'])) {

@@ -120,12 +120,13 @@
 .trackops-events .trackops-ev-soon { display: inline-block; padding: 3px 10px; border: 1.5px solid #1f1f1f; border-radius: 4px; background: #fff; color: #1f1f1f;
   font-size: 13px; font-weight: 700; line-height: 1.4; }
 
-/* List: under month headings, a date, a bar in the event's colour, the words, the picture on the right. */
+/* List: under month headings, a date, a bar in the event's colour, the words, the picture on the right. The date
+   column is a fixed width (room for a weekend run) so the bars line up down the list. */
 .trackops-events[data-view="list"] .trackops-ev-month + .trackops-ev-month { margin-top: 24px; }
 .trackops-events[data-view="list"] .trackops-ev-month h2 { display: flex; align-items: center; gap: 16px; margin: 0 0 4px; padding: 0; font-family: var(--trackops-body, inherit);
   font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: normal; text-transform: none; color: var(--trackops-text); }
 .trackops-events[data-view="list"] .trackops-ev-month h2::after { content: ""; flex: 1; height: 1px; background: var(--trackops-line); }
-.trackops-events[data-view="list"] .trackops-ev-item { display: grid; grid-template-columns: minmax(56px, max-content) minmax(0, 1fr) minmax(0, 36%); grid-template-areas: "date body media";
+.trackops-events[data-view="list"] .trackops-ev-item { display: grid; grid-template-columns: 76px minmax(0, 1fr) minmax(0, 36%); grid-template-areas: "date body media";
   column-gap: 28px; padding: 24px 0; }
 .trackops-events[data-view="list"] .trackops-ev-date { grid-area: date; text-align: center; padding-top: 2px; }
 .trackops-events[data-view="list"] .trackops-ev-mo { display: none; }
@@ -135,7 +136,7 @@
 .trackops-events[data-view="list"] .trackops-ev-item:hover img { filter: brightness(1.05); }
 
 @container trackops-events (width < 640px) {
-  .trackops-events[data-view="list"] .trackops-ev-item { grid-template-columns: minmax(44px, max-content) minmax(0, 1fr); grid-template-areas: "media media" "date body"; gap: 14px; }
+  .trackops-events[data-view="list"] .trackops-ev-item { grid-template-columns: 62px minmax(0, 1fr); grid-template-areas: "media media" "date body"; gap: 14px; }
   .trackops-events[data-view="list"] .trackops-ev-body { padding-left: 14px; }
   .trackops-events[data-view="list"] .trackops-ev-date b { font-size: 24px; }
   .trackops-events[data-view="list"] .trackops-ev-date.is-run b { font-size: 20px; }
