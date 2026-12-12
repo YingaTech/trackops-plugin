@@ -171,6 +171,10 @@ add_action('template_redirect', function () {
     $there = (string) wp_parse_url($page['canonical'], PHP_URL_PATH);
     if (untrailingslashit($here) !== untrailingslashit($there)) {
         $query = wp_parse_url($uri, PHP_URL_QUERY);
+        // The address follows the event's name, so where it points can change - and back again.
+        // A kept 301 would then send browsers (and Cloudflare, which caches a 301 sent without
+        // headers) round in a loop between an old address and a new one.
+        nocache_headers();
         wp_safe_redirect($page['canonical'] . ($query ? '?' . $query : ''), 301);
         exit;
     }
