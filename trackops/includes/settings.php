@@ -15,6 +15,7 @@ function trackops_settings(): array
     return array_merge([
         'railway' => '',
         'api' => TRACKOPS_DEFAULT_API,
+        'site_key' => '',
         'book_url' => '',
         'events_path' => 'events',
         'events_title' => 'Events',
@@ -69,6 +70,7 @@ add_action('admin_init', function () {
             return [
                 'railway' => preg_replace('/\D/', '', (string) ($input['railway'] ?? '')),
                 'api' => $api !== '' ? untrailingslashit($api) : TRACKOPS_DEFAULT_API,
+                'site_key' => preg_replace('/[^A-Za-z0-9_]/', '', (string) ($input['site_key'] ?? '')),
                 'book_url' => esc_url_raw(trim($input['book_url'] ?? '')),
                 'events_path' => trackops_clean_path((string) ($input['events_path'] ?? '')) ?: 'events',
                 'events_title' => sanitize_text_field($input['events_title'] ?? '') ?: 'Events',
@@ -82,11 +84,27 @@ add_action('admin_init', function () {
     ]);
 });
 
+// A new connection key means TrackOps is about to start telling the site about changes. Pages
+// cached before then were never noted (includes/changes.php), so clear them all once and let each
+// be noted as it's rebuilt.
+add_action('update_option_' . TRACKOPS_OPTION, function ($old, $new) {
+    $key = is_array($new) ? (string) ($new['site_key'] ?? '') : '';
+    if ($key !== '' && $key !== (is_array($old) ? (string) ($old['site_key'] ?? '') : '')) {
+        trackops_purge_all();
+    }
+}, 10, 2);
+
 function trackops_settings_page(): void
 {
     $s = trackops_settings();
     $name = TRACKOPS_OPTION;
     $field = fn ($key) => esc_attr("{$name}[{$key}]");
+    $last = get_option('trackops_last_notice');
+    $heard = [
+        'test' => 'Test',
+        'change' => 'Change notice',
+        'midnight' => 'Midnight clear',
+    ];
     ?>
     <div class="wrap">
         <h1>TrackOps</h1>
@@ -133,6 +151,22 @@ function trackops_settings_page(): void
                             <label><input type="radio" name="<?php echo $field('events_view'); ?>" value="grid" <?php checked($s['events_view'], 'grid'); ?>> Grid</label>
                         </fieldset>
                         <p class="description">How the events page first appears. Visitors can switch between the two.</p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="trackops-site-key">Connection key</label></th>
+                    <td>
+                        <input id="trackops-site-key" name="<?php echo $field('site_key'); ?>" type="password" class="regular-text code" value="<?php echo esc_attr($s['site_key']); ?>" autocomplete="off" spellcheck="false" placeholder="whsec_...">
+                        <p class="description">From Manage Railway - Websites in TrackOps. With it, TrackOps tells this site the moment something it shows changes, and the pages affected are cleared from the page cache. Saving a new key clears the whole page cache once.</p>
+                        <p class="description">TrackOps sends to <code><?php echo esc_html(rest_url('trackops/v1/changed')); ?></code></p>
+                        <?php if (is_array($last)) : ?>
+                            <p class="description">
+                                Last: <?php echo esc_html(($heard[$last['what']] ?? 'Refresh') . ', ' . sprintf('%s ago', human_time_diff((int) $last['at']))); ?>
+                                - <?php echo esc_html((string) $last['summary']); ?>
+                            </p>
+                        <?php elseif ($s['site_key'] !== '') : ?>
+                            <p class="description">Nothing heard from TrackOps yet - send a test from TrackOps to check.</p>
+                        <?php endif; ?>
                     </td>
                 </tr>
                 <tr>

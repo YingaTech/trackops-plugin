@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TrackOps
  * Description:       Embeds TrackOps features on a railway's own WordPress site.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            YingaTech
@@ -11,13 +11,14 @@
 
 defined('ABSPATH') || exit;
 
-define('TRACKOPS_VERSION', '0.1.0');
+define('TRACKOPS_VERSION', '0.2.0');
 define('TRACKOPS_DIR', plugin_dir_path(__FILE__));
 define('TRACKOPS_URL', plugin_dir_url(__FILE__));
 define('TRACKOPS_DEFAULT_API', 'https://api.trackops.uk/v1');
 
 require_once TRACKOPS_DIR . 'includes/settings.php';
 require_once TRACKOPS_DIR . 'includes/api.php';
+require_once TRACKOPS_DIR . 'includes/changes.php';
 require_once TRACKOPS_DIR . 'includes/branding.php';
 require_once TRACKOPS_DIR . 'includes/routes.php';
 
@@ -27,6 +28,11 @@ require_once TRACKOPS_DIR . 'includes/routes.php';
  * railway ID), the server-side API reader and the routing.
  */
 const TRACKOPS_MODULES = ['timetable', 'events'];
+
+register_deactivation_hook(__FILE__, function () {
+    wp_unschedule_hook(TRACKOPS_MIDNIGHT_HOOK);
+    wp_unschedule_hook(TRACKOPS_REFRESH_HOOK);
+});
 
 foreach (TRACKOPS_MODULES as $trackops_module) {
     require_once TRACKOPS_DIR . "modules/{$trackops_module}/module.php";
