@@ -381,7 +381,7 @@ function trackops_refresh_pass(): array
         }
     }
 
-    // Upcoming events' pages are remembered however long they go unvisited; past events' pages
+    // Upcoming events' pages are remembered however long they go unvisited; other events' pages
     // are let go after a month, so the list doesn't grow for ever.
     $upcoming = [];
     $list = trackops_api_fetch('ticketing/events', $reads['ticketing/events']);
@@ -389,11 +389,14 @@ function trackops_refresh_pass(): array
         return ['reached' => false, 'cleared' => 0, 'summary' => 'Couldn\'t reach TrackOps - nothing cleared.'];
     }
     foreach ((array) ($list['answer']['body']['events'] ?? []) as $event) {
-        $upcoming['events/' . rawurlencode((string) ($event['id'] ?? ''))] = true;
+        $path = 'events/' . rawurlencode((string) ($event['id'] ?? ''));
+        $upcoming[$path] = true;
+        // A listed event is published, so a 404 still held for its page is out of date - asked
+        // for while it was unpublished, or before it was first published.
+        trackops_api_forget_missing($path);
     }
 
     $current = ['ticketing/events' => trackops_fingerprint('ticketing/events', $list['answer'])];
-    $gone = [];
     unset($reads['ticketing/events']);
 
     foreach ($reads as $path => $ttl) {
@@ -402,24 +405,21 @@ function trackops_refresh_pass(): array
             return ['reached' => false, 'cleared' => 0, 'summary' => 'Couldn\'t reach TrackOps - nothing cleared.'];
         }
         $current[$path] = trackops_fingerprint($path, $answer['answer']);
-        $gone[$path] = $answer['answer']['status'] === 404;
     }
 
     $stale = [];
     $forget = [];
     foreach ($pages as $url => $page) {
-        $missing = false;
         foreach ($page['reads'] as $path => [, $fingerprint]) {
             if (($current[$path] ?? $fingerprint) !== $fingerprint) {
                 $stale[$url] = true;
-                $missing = $missing || ! empty($gone[$path]);
             }
         }
 
-        // Forget a page TrackOps no longer has (rebuilt, it's a 404, which no cache keeps), and a
-        // past event's page nobody has needed for a month.
+        // Let go of a page for an event that's past, unpublished or deleted once nobody has needed
+        // it for a month. Kept until then, so an event put back clears the 404 its page became.
         $pastEvent = trackops_only_event_pages($page['reads']) && ! array_intersect_key($page['reads'], $upcoming);
-        if ($missing || ($pastEvent && $page['seen'] < time() - MONTH_IN_SECONDS)) {
+        if ($pastEvent && $page['seen'] < time() - MONTH_IN_SECONDS) {
             $forget[$url] = $page['seen'];
         }
     }

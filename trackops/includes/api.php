@@ -38,6 +38,21 @@ function trackops_api_get(string $path, int $ttl = 300, int $timeout = 8): array
     return ['status' => $answer['status'], 'body' => $answer['body']];
 }
 
+/** Drop a 404 held for $path, so the next page that needs it asks TrackOps again. */
+function trackops_api_forget_missing(string $path): void
+{
+    $url = trackops_api_url($path);
+    if ($url === null) {
+        return;
+    }
+
+    $key = trackops_api_key($url);
+    $held = get_transient($key);
+    if (is_array($held) && ($held['status'] ?? null) === 404) {
+        delete_transient($key);
+    }
+}
+
 /**
  * Ask TrackOps for $path now, whatever copy is held, and keep the answer. The copy held is
  * revalidated rather than downloaded again, so asking about something unchanged is cheap.
