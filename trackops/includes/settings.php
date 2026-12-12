@@ -94,12 +94,31 @@ add_action('update_option_' . TRACKOPS_OPTION, function ($old, $new) {
     }
 }, 10, 2);
 
+/**
+ * How long Super Page Cache lets browsers keep a page, or null without it. It builds the header
+ * itself - partly in a drop-in that runs before any plugin - so it can only be pointed out here.
+ */
+function trackops_browser_cache_seconds(): ?int
+{
+    $store = 'SPC\\Services\\Settings_Store';
+    if (! class_exists($store) || ! method_exists($store, 'get_instance')) {
+        return null;
+    }
+
+    try {
+        return (int) $store::get_instance()->get('cf_browser_maxage', 60);
+    } catch (\Throwable $e) {
+        return null;
+    }
+}
+
 function trackops_settings_page(): void
 {
     $s = trackops_settings();
     $name = TRACKOPS_OPTION;
     $field = fn ($key) => esc_attr("{$name}[{$key}]");
     $last = get_option('trackops_last_notice');
+    $browserCache = trackops_browser_cache_seconds();
     $heard = [
         'test' => 'Test',
         'change' => 'Change notice',
@@ -166,6 +185,12 @@ function trackops_settings_page(): void
                             </p>
                         <?php elseif ($s['site_key'] !== '') : ?>
                             <p class="description">Nothing heard from TrackOps yet - send a test from TrackOps to check.</p>
+                        <?php endif; ?>
+                        <?php if ($browserCache !== null && $browserCache > 1) : ?>
+                            <div class="notice notice-warning inline"><p>
+                                Super Page Cache lets visitors' browsers keep a page for <?php echo esc_html(human_time_diff(0, $browserCache)); ?>, so a change made in TrackOps can take that long to show for someone who has just looked.
+                                Set its <strong>Browser cache max-age</strong> to 0, then purge the whole cache so pages already cached pick it up.
+                            </p></div>
                         <?php endif; ?>
                     </td>
                 </tr>
