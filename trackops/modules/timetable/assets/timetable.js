@@ -405,9 +405,9 @@
         ${list.some(label) ? `<tr class="${cx('tn')}">${blank}${list.map(t => `<th scope="col">${esc(label(t))}</th>`).join('')}</tr>` : ''}
         ${locos ? `<tr class="${cx('lo')}">${blank}${list.map(t => `<th scope="col">${t.locos.map(l => esc(short(l))).join('<br>')}</th>`).join('')}</tr>` : ''}`;
       const body = rows.map((r, n) => `<tr class="${cx(r.k === 'dep' ? 'pair' : '')}"><th class="${cx('tt-station')}" scope="row">${r.k === 'dep' ? `<span class="${cx('sr-only')}">${esc(r.st)}</span>` : esc(r.st)}${r.k === 'one' ? '' : `<small>${r.k}</small>`}</th>${list.map((t, c) => cell(t, r, n, spans[c])).join('')}</tr>`).join('');
-      // The route is the heading; on phones a long arrow after it shows the trains carry on sideways (and taps along).
+      // The route is the heading.
       // The scroller is a labelled region so a keyboard can scroll it.
-      return `<div class="${cx('dir')}"><div class="${cx('f-way')}"><h3 id="${id}">${esc(from)} <i>to</i> ${esc(to)}</h3><button type="button" class="${cx('f-go')}" data-go aria-label="Later trains"></button></div>
+      return `<div class="${cx('dir')}"><div class="${cx('f-way')}"><h3 id="${id}">${esc(from)} <i>to</i> ${esc(to)}</h3></div>
         <div class="${cx('tt-wrap')}">${nudge(-1)}<div class="${cx('scroll')}" role="region" aria-labelledby="${id}" tabindex="0"><table class="${cx('tt', many ? '' : 'solo', rows.some(r => r.k === 'arr') ? 'ad' : '')}"><thead>${head}</thead><tbody>${body}</tbody></table></div>${nudge(1)}</div></div>`;
     }
 
@@ -619,12 +619,6 @@
       else if (ds.full) openFull(ds.full, t);
       else if ('close' in ds) closeFull();
       else if (ds.nudge) nudgeScroll(t.parentElement.querySelector(`.${cx('scroll')}`), Number(ds.nudge));
-      else if ('go' in ds) {
-        // The route's arrow: along to later trains, and once at the end, back to the start.
-        const dir = t.closest(`.${cx('dir')}`), sc = dir.querySelector(`.${cx('scroll')}`);
-        if (dir.classList.contains(cx('atend'))) sc.scrollTo({ left: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        else nudgeScroll(sc, 1);
-      }
     }
 
     root.addEventListener('click', onClick);
@@ -658,12 +652,6 @@
     const wrap = el.parentElement, more = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
     wrap.classList.toggle('trackops-scrolled', el.scrollLeft > 1);
     wrap.classList.toggle('trackops-more', more);
-    // The route's arrow shows while the trains scroll, and turns round once they're at the end.
-    const dir = el.closest('.trackops-dir'), wide = el.scrollWidth > el.clientWidth + 1;
-    if (!dir) return;
-    dir.classList.toggle('trackops-wide', wide);
-    dir.classList.toggle('trackops-atend', wide && !more);
-    dir.querySelector('[data-go]')?.setAttribute('aria-label', wide && !more ? 'Earlier trains' : 'Later trains');
   }
   // The frozen station column's width and the scrollbar's height, so the fades and buttons stay clear of them.
   // Only a scroller that overflows is a tab stop.
@@ -694,9 +682,10 @@
       // Side by side, the station column is 30px narrower (see .trackops-pair in timetable.css).
       if (desk && tables.length === 2) ds.classList.toggle('trackops-pair', tables.every(tb => stnOf(tb) - 30 + nOf(tb) * MIN <= (ds.clientWidth - 40) / 2));
       tables.forEach(tb => {
-        const sc = tb.parentElement, stn = stnOf(tb), n = nOf(tb);
-        if (stn + n * MIN > sc.clientWidth) return;
-        const cw = Math.min(Math.floor((sc.clientWidth - stn) / n), desk ? 120 : Infinity);
+        // The scroller's right padding (phones) is room the trains keep clear of.
+        const sc = tb.parentElement, stn = stnOf(tb), n = nOf(tb), room = sc.clientWidth - (parseFloat(getComputedStyle(sc).paddingRight) || 0);
+        if (stn + n * MIN > room) return;
+        const cw = Math.min(Math.floor((room - stn) / n), desk ? 120 : Infinity);
         tb.style.setProperty('--trackops-cw', cw + 'px');
         tb.style.width = stn + n * cw + 'px';
         tb.closest('.trackops-dir').classList.add('trackops-fit');
