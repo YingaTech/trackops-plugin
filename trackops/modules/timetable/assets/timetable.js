@@ -85,6 +85,7 @@
     const base = `${(root.dataset.api || '').replace(/\/+$/, '')}/railways/${encodeURIComponent(railway)}`;
     const bookUrl = root.dataset.book || '';
     const eventsUrl = root.dataset.events || '';
+    const tz = root.dataset.tz || undefined;
     const show = {
       fares: root.dataset.fares !== '0',
       // Opening times stay off until TrackOps can hold them; openSection() only has sample hours.
@@ -425,10 +426,19 @@
     const eventLink = e => eventsUrl && e.id
       ? `${eventsUrl}${[e.name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), e.id].filter(Boolean).join('-')}/`
       : '';
+    // The day an event's tickets go on sale, in the site's timezone ("14 February").
+    const saleDay = s => {
+      const o = { day: 'numeric', month: 'long' };
+      try { return new Date(s).toLocaleDateString('en-GB', { ...o, timeZone: tz }); } catch { return new Date(s).toLocaleDateString('en-GB', o); }
+    };
+    // The events page's rule: held back, or not on sale until its go-live. Either way there's nothing to book yet.
+    // The API works `onSale` out on every request, so Book shows on the first page load after the go-live, cached page or not.
+    const saleNote = e => e.comingSoon ? 'Tickets coming soon' : !e.onSale && e.onSaleAt ? `Tickets on sale ${saleDay(e.onSaleAt)}` : '';
     const evActions = (e, date) => {
-      const href = e.comingSoon ? '' : bookLink(date, e.id);
+      const note = saleNote(e);
+      const href = note ? '' : bookLink(date, e.id);
       const more = eventLink(e);
-      return e.comingSoon || href || more ? `<div class="${cx('ev-actions')}">${e.comingSoon ? `<span class="${cx('ev-soon')}">Tickets coming soon</span>` : ''}${href ? `<a class="${cx('ev-book')}" href="${esc(href)}">Book</a>` : ''}${more ? `<a class="${cx('ev-more')}" href="${esc(more)}">More about this event</a>` : ''}</div>` : '';
+      return note || href || more ? `<div class="${cx('ev-actions')}">${note ? `<span class="${cx('ev-soon')}">${esc(note)}</span>` : ''}${href ? `<a class="${cx('ev-book')}" href="${esc(href)}">Book</a>` : ''}${more ? `<a class="${cx('ev-more')}" href="${esc(more)}">More about this event</a>` : ''}</div>` : '';
     };
 
     // Placeholder until opening times come from TrackOps.
