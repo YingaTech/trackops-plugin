@@ -1,0 +1,56 @@
+# On a published release: check the tag matches the plugin's version, lint, then attach trackops.zip and the
+# trackops.json manifest that sites read for updates (see trackops/includes/updates.php). Tag releases with the
+# plugin's date version, e.g. 2026.12.14 or 2026.12.14.2.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      NOTES: ${{ github.event.release.body }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Tag matches the plugin version
+        run: |
+          header() { sed -nE "s/^ \* $1: +([^ ]+).*/\1/p" trackops/trackops.php | tr -d '\r'; }
+          constant=$(sed -nE "s/^define\('TRACKOPS_VERSION', '([^']+)'\);.*/\1/p" trackops/trackops.php | tr -d '\r')
+          echo "tag=${TAG#v} header=$(header Version) constant=$constant"
+          [ "${TAG#v}" = "$(header Version)" ] && [ "${TAG#v}" = "$constant" ]
+          echo "REQUIRES=$(header 'Requires at least')" >> "$GITHUB_ENV"
+          echo "REQUIRES_PHP=$(header 'Requires PHP')" >> "$GITHUB_ENV"
+
+      - name: Lint
+        run: |
+          find trackops -name '*.php' -print0 | xargs -0 -n1 php -l
+          find trackops -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Build the zip and manifest
+        run: |
+          zip -rq trackops.zip trackops -x '*.DS_Store' 'Thumbs.db'
+          jq -n \
+            --arg version "${TAG#v}" \
+            --arg download_url "https://github.com/$REPO/releases/download/$TAG/trackops.zip" \
+            --arg url "https://github.com/$REPO" \
+            --arg requires "$REQUIRES" \
+            --arg requires_php "$REQUIRES_PHP" \
+            --arg released "$(date -u +%Y-%m-%d)" \
+            --arg changelog "$NOTES" \
+            '{version: $version, download_url: $download_url, url: $url, requires: $requires, requires_php: $requires_php, released: $released, changelog: $changelog}' \
+            > trackops.json
+          cat trackops.json
+
+      - name: Attach to the release
+        run: gh release upload "$TAG" trackops.zip trackops.json --clobber --repo "$REPO"

@@ -2,17 +2,18 @@
 /**
  * Plugin Name:       TrackOps
  * Description:       Embeds TrackOps features on a railway's own WordPress site.
- * Version:           2026.12.13
+ * Version:           2026.12.13.2
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            YingaTech
  * Text Domain:       trackops
+ * Update URI:        https://github.com/YingaTech/trackops-plugin
  */
 
 defined('ABSPATH') || exit;
 
 // Date versions: the release day as YYYY.MM.DD, with .2, .3 ... for later releases the same day.
-define('TRACKOPS_VERSION', '2026.12.13');
+define('TRACKOPS_VERSION', '2026.12.13.2');
 define('TRACKOPS_DIR', plugin_dir_path(__FILE__));
 define('TRACKOPS_URL', plugin_dir_url(__FILE__));
 define('TRACKOPS_DEFAULT_API', 'https://api.trackops.uk/v1');
@@ -22,6 +23,7 @@ require_once TRACKOPS_DIR . 'includes/api.php';
 require_once TRACKOPS_DIR . 'includes/changes.php';
 require_once TRACKOPS_DIR . 'includes/branding.php';
 require_once TRACKOPS_DIR . 'includes/routes.php';
+require_once TRACKOPS_DIR . 'includes/updates.php';
 
 /**
  * Modules live in modules/<slug>/module.php and stand alone. Each one registers its own shortcode
