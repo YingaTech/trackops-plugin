@@ -295,8 +295,7 @@
 .trackops-timetable table.trackops-tt { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 .trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 0; white-space: nowrap; border: 0; background: none; }
 .trackops-timetable table.trackops-tt .trackops-tt-station { position: sticky; left: 0; z-index: 2; background: var(--trackops-surface); text-align: left; font-weight: 400; font-size: 15px; line-height: 1.2;
-  color: var(--trackops-text); padding: 0 10px 0 0; width: var(--trackops-sw); min-width: var(--trackops-sw); max-width: var(--trackops-sw); white-space: normal; overflow-wrap: break-word;
-  box-shadow: 1px 0 0 var(--trackops-line); }
+  color: var(--trackops-text); padding: 0 10px 0 0; width: var(--trackops-sw); min-width: var(--trackops-sw); max-width: var(--trackops-sw); white-space: normal; overflow-wrap: break-word; }
 .trackops-timetable table.trackops-tt tbody .trackops-tt-station { height: 40px; }
 /* "arr" and "dep" beside a station where a train waits; its column is wider so they fit. */
 .trackops-timetable table.trackops-tt.trackops-ad { --trackops-sw: 206px; }
@@ -428,11 +427,11 @@
   .trackops-timetable.trackops-modal-bg .trackops-full { display: flex; flex-direction: column; }
   .trackops-timetable.trackops-modal-bg .trackops-f-body { flex: 1; }
   /* Phone tables run to the screen edges; the station column keeps the page's edge padding, and the last train
-     stops the same distance short of the right edge. */
+     stops a little short of the right edge. */
   .trackops-timetable .trackops-full { --trackops-sw: 122px; --trackops-tw: 56px; }
   .trackops-timetable table.trackops-tt.trackops-ad { --trackops-sw: 148px; }
   .trackops-timetable .trackops-tt-wrap { margin: 0 -14px; }
-  .trackops-timetable .trackops-scroll { padding-right: 14px; }
+  .trackops-timetable .trackops-scroll { padding-right: 8px; }
   .trackops-timetable table.trackops-tt .trackops-tt-station { padding-left: 14px; padding-right: 6px; font-size: 14px; }
   .trackops-timetable table.trackops-tt.trackops-ad .trackops-tt-station { padding-right: 32px; }
   .trackops-timetable table.trackops-tt tbody .trackops-tt-station, .trackops-timetable table.trackops-tt td { height: 36px; }
