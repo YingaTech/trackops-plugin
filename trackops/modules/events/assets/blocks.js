@@ -8,7 +8,7 @@
     useBlockProps, useInnerBlocksProps, InnerBlocks, InspectorControls, BlockContextProvider,
     __experimentalUseBlockPreview: useBlockPreview, store: blockEditorStore,
   } = wp.blockEditor;
-  const { PanelBody, RangeControl, SelectControl, TextControl, ToggleControl, Notice } = wp.components;
+  const { PanelBody, RangeControl, SelectControl, TextControl, ToggleControl, Notice, FormTokenField } = wp.components;
   const { useSelect } = wp.data;
   const apiFetch = wp.apiFetch;
 
@@ -62,19 +62,41 @@
   });
 
   function Edit({ attributes, setAttributes, clientId, __unstableLayoutClassNames: layoutClassNames }) {
-    const { count, repeat, emptyText, search } = attributes;
+    const { count, repeat, emptyText, search, searchBox } = attributes;
+    const only = (attributes.categories || []).join(',');
+    const exclude = (attributes.excludeCategories || []).join(',');
     const [entries, setEntries] = useState(null);
+    const [categories, setCategories] = useState([]);
     const [error, setError] = useState(false);
     const [activeKey, setActiveKey] = useState(null);
     const blocks = useSelect(select => select(blockEditorStore).getBlocks(clientId), [clientId]);
 
     useEffect(() => {
       let live = true;
-      apiFetch({ path: `/trackops/v1/events-loop?count=${count}&repeat=${repeat}` })
-        .then(list => { if (live) { setEntries(list); setError(false); } })
+      const query = new URLSearchParams({ count, repeat, only, exclude });
+      apiFetch({ path: `/trackops/v1/events-loop?${query}` })
+        .then(res => { if (live) { setEntries(res.entries || []); setCategories(res.categories || []); setError(false); } })
         .catch(() => { if (live) { setEntries([]); setError(true); } });
       return () => { live = false; };
-    }, [count, repeat]);
+    }, [count, repeat, only, exclude]);
+
+    // Categories are saved by key and shown by label. A key TrackOps no longer sends shows as itself.
+    const labelOf = key => (categories.find(c => c.key === key) || {}).label || key;
+    const keyFor = token => {
+      const label = typeof token === 'string' ? token : token.value;
+      return (categories.find(c => c.label === label) || {}).key || (categories.some(c => c.key === label) ? label : null);
+    };
+    const categoryField = (label, attr) => el(FormTokenField, {
+      label,
+      value: (attributes[attr] || []).map(labelOf),
+      suggestions: categories.map(c => c.label),
+      onChange: tokens => setAttributes({ [attr]: [...new Set(tokens.map(keyFor).filter(Boolean))] }),
+      __experimentalExpandOnFocus: true,
+      __experimentalShowHowTo: false,
+      __experimentalValidateInput: token => categories.some(c => c.label === token),
+      __next40pxDefaultSize: true,
+      __nextHasNoMarginBottom: true,
+    });
 
     // Until the events arrive (or when there are none) the blocks are edited against sample values.
     const list = entries && entries.length ? entries : [null];
@@ -94,14 +116,34 @@
           label: 'Match the site search', checked: !!search, onChange: v => setAttributes({ search: v }), __nextHasNoMarginBottom: true,
           help: search ? 'For a search results template: only events matching the search are shown, once each, with a link to see them all. Nothing shows when none match.' : 'Shows upcoming events.',
         }),
+        !search && el(ToggleControl, {
+          label: 'Search box', checked: !!searchBox, onChange: v => setAttributes({ searchBox: v }), __nextHasNoMarginBottom: true,
+          help: searchBox ? 'Visitors can search the events in this loop, on this page.' : 'Adds a search box above the events.',
+        }),
         !search && el(TextControl, { label: 'When there are no events', value: emptyText, onChange: v => setAttributes({ emptyText: v }), help: 'Leave blank to show nothing.', __next40pxDefaultSize: true })
+      ),
+      el(PanelBody, { title: 'Categories' },
+        categories.length
+          ? el(Fragment, null,
+            categoryField('Show only', 'categories'),
+            el('div', { style: { height: 16 } }),
+            categoryField('Leave out', 'excludeCategories'),
+            el('p', { className: 'components-base-control__help', style: { marginTop: 8 } },
+              'Leave both empty to show every event. Categories are set on each event in TrackOps.'))
+          : el('p', null, entries === null ? 'Loading categories…' : error ? 'Categories can’t be loaded from TrackOps right now.' : 'TrackOps hasn’t sent any categories yet.')
       )
     );
 
     return el(Fragment, null,
       inspector,
       error && el(Notice, { status: 'warning', isDismissible: false }, 'Events can’t be loaded from TrackOps right now, so sample values are shown. Check the Railway ID under Settings → TrackOps.'),
-      entries && !entries.length && !error && el(Notice, { status: 'info', isDismissible: false }, 'No upcoming events in TrackOps. Visitors will see: “' + (emptyText || 'nothing') + '”.'),
+      entries && !entries.length && !error && el(Notice, { status: 'info', isDismissible: false }, (only || exclude ? 'No upcoming events in these categories.' : 'No upcoming events in TrackOps.') + ' Visitors will see: “' + (emptyText || 'nothing') + '”.'),
+      // A look at the search box, not a working one: searching happens on the published page.
+      searchBox && !search && el('div', { className: 'trackops-events-loop-search' },
+        el('div', { className: 'wp-block-search wp-block-search__button-outside wp-block-search__text-button' },
+          el('div', { className: 'wp-block-search__inside-wrapper' },
+            el('input', { className: 'wp-block-search__input', type: 'search', placeholder: 'Search events', disabled: true }),
+            el('button', { className: 'wp-block-search__button wp-element-button', type: 'button', disabled: true }, 'Search')))),
       // Core hands the layout (grid, gap) classes over for the block to place, as Post Template does.
       el('ul', useBlockProps({ className: layoutClassNames }), list.map(entry => el(BlockContextProvider, { key: keyOf(entry), value: { [KEY]: entry } },
         keyOf(entry) === active ? el(EditableEvent) : null,

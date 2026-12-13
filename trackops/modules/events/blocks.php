@@ -16,6 +16,10 @@
  * site search (?s=), once each, with a "See all" link to the events listing searched for the same
  * words when there are more. With no search or no match it renders nothing, and so does a Group
  * with the class "trackops-hide-if-no-events" around it (a heading above the loop goes too).
+ *
+ * "Show only" and "Leave out" pick events by their TrackOps categories (keys such as "dining"), so a
+ * page can list just one kind of event. "Search box" puts a search above the loop that narrows it,
+ * through ?q= on the same page.
  */
 
 defined('ABSPATH') || exit;
@@ -54,15 +58,20 @@ add_action('init', function () {
     register_block_type(__DIR__ . '/blocks/events-loop', ['render_callback' => 'trackops_render_events_loop']);
 });
 
-/** The loop's entries: upcoming events, soonest first, as the fields bindings read. */
-function trackops_events_loop_entries(int $count, bool $each, string $q = '', ?int &$total = null): array
+/**
+ * The loop's entries: upcoming events, soonest first, as the fields bindings read.
+ *
+ * @param array{q?: string, only?: string[], exclude?: string[]} $filter
+ */
+function trackops_events_loop_entries(int $count, bool $each, array $filter = [], ?int &$total = null): array
 {
     $total = 0;
     $r = trackops_api_get('ticketing/events');
     if ($r['status'] !== 200) {
         return [];
     }
-    $events = trackops_events_matching($r['body']['events'] ?? [], ['q' => $q, 'from' => '', 'to' => '']);
+    $events = trackops_events_in_categories($r['body']['events'] ?? [], $filter['only'] ?? [], $filter['exclude'] ?? []);
+    $events = trackops_events_matching($events, ['q' => $filter['q'] ?? '', 'from' => '', 'to' => '']);
     $all = trackops_event_entries($events, $each);
     $total = count($all);
     $entries = array_slice($all, 0, max(1, min(24, $count)));
@@ -70,18 +79,94 @@ function trackops_events_loop_entries(int $count, bool $each, string $q = '', ?i
     return array_map(fn ($entry) => trackops_event_fields(...$entry), $entries);
 }
 
+/** Events in any of $only (all of them when it's empty) and in none of $exclude. */
+function trackops_events_in_categories(array $events, array $only, array $exclude): array
+{
+    return array_values(array_filter($events, function ($e) use ($only, $exclude) {
+        $categories = array_filter((array) ($e['categories'] ?? []), 'is_string');
+
+        return (! $only || array_intersect($only, $categories)) && ! array_intersect($exclude, $categories);
+    }));
+}
+
+/** Category keys from a block attribute or a comma list. */
+function trackops_category_keys($value): array
+{
+    $keys = is_array($value) ? $value : explode(',', (string) $value);
+
+    return array_values(array_filter(array_map(fn ($k) => sanitize_key((string) $k), $keys)));
+}
+
+/** Every category TrackOps can file an event under, as [key, label] pairs, for the editor. */
+function trackops_event_categories(): array
+{
+    $r = trackops_api_get('ticketing/events');
+    $out = [];
+    foreach ($r['status'] === 200 ? (array) ($r['body']['categories'] ?? []) : [] as $c) {
+        if (is_array($c) && ! empty($c['key']) && ! empty($c['label'])) {
+            $out[] = ['key' => (string) $c['key'], 'label' => (string) $c['label']];
+        }
+    }
+
+    return $out;
+}
+
+/**
+ * The loop's search box: core's Search block markup, so it takes the theme's search styling. A
+ * plain GET form back to the same page; "Clear search" drops the words again.
+ */
+function trackops_events_loop_search(array $attrs, string $q, bool $found): string
+{
+    wp_enqueue_style('wp-block-search');
+    $id = wp_unique_id('trackops-loop-search-');
+    $align = in_array($attrs['align'] ?? '', ['wide', 'full'], true) ? ' align' . $attrs['align'] : '';
+    $status = $q === '' ? '' : sprintf(
+        '<p class="trackops-events-loop-status" role="status">%s <a href="%s">Clear search</a></p>',
+        esc_html(sprintf($found ? 'Events matching “%s”.' : 'No events match “%s”.', $q)),
+        esc_url(remove_query_arg('q'))
+    );
+
+    return sprintf(
+        '<div class="trackops-events-loop-search%1$s">'
+        . '<form role="search" method="get" class="wp-block-search wp-block-search__button-outside wp-block-search__text-button">'
+        . '<label class="wp-block-search__label screen-reader-text" for="%2$s">Search events</label>'
+        . '<div class="wp-block-search__inside-wrapper">'
+        . '<input class="wp-block-search__input" id="%2$s" type="search" name="q" value="%3$s" placeholder="Search events" autocomplete="off">'
+        . '<button class="wp-block-search__button wp-element-button" type="submit">Search</button>'
+        . '</div></form>%4$s</div>',
+        esc_attr($align),
+        esc_attr($id),
+        esc_attr($q),
+        $status
+    );
+}
+
 function trackops_render_events_loop(array $attrs, string $content, WP_Block $block): string
 {
     $search = ! empty($attrs['search']);
-    $q = $search ? trim(mb_substr((string) get_query_var('s'), 0, 100)) : '';
-    if ($search && $q === '') {
-        return '';
+    $searchBox = ! $search && ! empty($attrs['searchBox']);
+    if ($search) {
+        $q = trim(mb_substr((string) get_query_var('s'), 0, 100));
+        if ($q === '') {
+            return '';
+        }
+    } else {
+        $q = $searchBox && isset($_GET['q']) ? trim(mb_substr(sanitize_text_field(wp_unslash($_GET['q'])), 0, 100)) : '';
     }
-    // A search lists each matching event once (at its next date), as the events listing's count does.
-    $entries = trackops_events_loop_entries((int) ($attrs['count'] ?? 3), ! $search && ($attrs['repeat'] ?? 'once') === 'each', $q, $total);
+    // A site search lists each matching event once (at its next date), as the events listing's count does.
+    $entries = trackops_events_loop_entries((int) ($attrs['count'] ?? 3), ! $search && ($attrs['repeat'] ?? 'once') === 'each', [
+        'q' => $q,
+        'only' => trackops_category_keys($attrs['categories'] ?? []),
+        'exclude' => trackops_category_keys($attrs['excludeCategories'] ?? []),
+    ], $total);
 
     if (! $entries && $search) {
         return '';
+    }
+    // The box shows whenever there are events to search, and stays after a search that found none.
+    $box = $searchBox && ($entries || $q !== '') ? trackops_events_loop_search($attrs, $q, (bool) $entries) : '';
+    if (! $entries && $q !== '') {
+        return $box;
     }
     if (! $entries) {
         $empty = trim((string) ($attrs['emptyText'] ?? ''));
@@ -109,7 +194,7 @@ function trackops_render_events_loop(array $attrs, string $content, WP_Block $bl
         $items .= sprintf('<li class="wp-block-trackops-event"%s>%s</li>', $fields['color'] ? ' style="--trackops-event-color:' . esc_attr($fields['color']) . '"' : '', $inner);
     }
 
-    $html = '<ul ' . get_block_wrapper_attributes() . '>' . $items . '</ul>';
+    $html = $box . '<ul ' . get_block_wrapper_attributes() . '>' . $items . '</ul>';
     if ($search && $total > count($entries)) {
         $html .= sprintf(
             '<p class="trackops-events-loop-more"><a href="%s">%s</a></p>',
@@ -122,12 +207,13 @@ function trackops_render_events_loop(array $attrs, string $content, WP_Block $bl
 }
 
 // A Group with the class "trackops-hide-if-no-events" is left out when no event loop inside it shows events.
+// A search box that found nothing keeps it, so the visitor can search again.
 add_filter('render_block_core/group', function ($html, $parsed) {
     if (! str_contains($parsed['attrs']['className'] ?? '', 'trackops-hide-if-no-events')) {
         return $html;
     }
 
-    return str_contains($html, '<li class="wp-block-trackops-event"') ? $html : '';
+    return str_contains($html, '<li class="wp-block-trackops-event"') || str_contains($html, 'trackops-events-loop-search') ? $html : '';
 }, 10, 2);
 
 // A block bound to an event field that the event doesn't have (no tag, no image) is left out, not shown empty.
@@ -159,7 +245,8 @@ add_filter('render_block', function ($html, $parsed, $instance) {
     return $html;
 }, 10, 3);
 
-// The editor's preview of the loop: the same entries, read through the plugin's cached API copy.
+// The editor's preview of the loop: the same entries, read through the plugin's cached API copy, and the
+// categories its "Show only" and "Leave out" settings offer.
 add_action('rest_api_init', function () {
     register_rest_route('trackops/v1', '/events-loop', [
         'methods' => 'GET',
@@ -167,9 +254,15 @@ add_action('rest_api_init', function () {
         'args' => [
             'count' => ['type' => 'integer', 'default' => 3],
             'repeat' => ['type' => 'string', 'enum' => ['once', 'each'], 'default' => 'once'],
+            'only' => ['type' => 'string', 'default' => ''],
+            'exclude' => ['type' => 'string', 'default' => ''],
         ],
-        'callback' => fn (WP_REST_Request $req) => rest_ensure_response(
-            trackops_events_loop_entries((int) $req['count'], $req['repeat'] === 'each')
-        ),
+        'callback' => fn (WP_REST_Request $req) => rest_ensure_response([
+            'entries' => trackops_events_loop_entries((int) $req['count'], $req['repeat'] === 'each', [
+                'only' => trackops_category_keys($req['only']),
+                'exclude' => trackops_category_keys($req['exclude']),
+            ]),
+            'categories' => trackops_event_categories(),
+        ]),
     ]);
 });
