@@ -2,10 +2,10 @@
 /**
  * Updates from the plugin's GitHub releases, so sites update like any other plugin without WordPress.org.
  *
- * Each published release carries trackops.zip and trackops.json, built by .github/workflows/release.yml. The
- * plugin's "Update URI" header points at GitHub, so WordPress asks the update_plugins_github.com filter about it
- * and never WordPress.org, where an unrelated plugin could be called "trackops". Pre-releases are never "latest",
- * so sites skip them: try one on a test site by hand first, then mark it latest.
+ * Each merge to main is released by .github/workflows/release.yml, carrying trackops.zip and trackops.json.
+ * Don't make or promote a release by hand: one without those files as "latest" leaves every site unable to see
+ * updates. The plugin's "Update URI" header points at GitHub, so WordPress asks the update_plugins_github.com
+ * filter about it and never WordPress.org, where an unrelated plugin could be called "trackops".
  */
 
 defined('ABSPATH') || exit;

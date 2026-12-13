@@ -13,4 +13,7 @@ notes from the commit messages since the last release. It can also be run by han
 Sites check `releases/latest/download/trackops.json` about twice a day and update themselves (automatic updates
 start on; an admin can turn them off). So `main` is what every site runs: try a change by hand from its branch
 before merging. In git the version stays `9999.dev`, so a copy deployed from a branch never updates itself over
-the top of what you're trying.
+the top of what you're trying - nor ever again, so once you're done, install the latest release's `trackops.zip`
+(Plugins > Add New > Upload) to put that site back on automatic updates.
+
+Don't make or promote a release by hand: only the workflow attaches the files sites update from.

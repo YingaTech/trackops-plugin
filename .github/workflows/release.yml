@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   release:
+    # Only main is ever released, even when "Run workflow" is started from another branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       REPO: ${{ github.repository }}
@@ -32,9 +34,23 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A re-run of an old run, or a run queued behind a newer merge, would release a commit that's no longer
+      # main's tip as the newest version. The run for the tip releases everything, so this one stands down.
+      - name: Still main's tip
+        id: tip
+        run: |
+          git fetch -q origin main
+          if [ "$(git rev-parse origin/main)" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$GITHUB_SHA is no longer main's tip, so it isn't released."
+          fi
+
       - name: Version
+        if: steps.tip.outputs.current == 'true'
         run: |
           today=$(TZ=Europe/London date +%Y.%m.%d)
+          echo "RELEASED=$(TZ=Europe/London date +%Y-%m-%d)" >> "$GITHUB_ENV"
           max=0
           for t in $(git tag -l "$today" "$today.*"); do
             n=${t#"$today"}; n=${n#.}; n=${n:-1}
@@ -46,6 +62,7 @@ jobs:
           echo "Releasing $version"
 
       - name: Stamp the version
+        if: steps.tip.outputs.current == 'true'
         run: |
           sed -i -E "s/^( \* Version: +)[0-9A-Za-z.]+/\1$VERSION/" trackops/trackops.php
           sed -i -E "s/^define\('TRACKOPS_VERSION', '[^']+'\);/define('TRACKOPS_VERSION', '$VERSION');/" trackops/trackops.php
@@ -56,11 +73,13 @@ jobs:
           echo "REQUIRES_PHP=$(header 'Requires PHP')" >> "$GITHUB_ENV"
 
       - name: Lint
+        if: steps.tip.outputs.current == 'true'
         run: |
           find trackops -name '*.php' -print0 | xargs -0 -n1 php -l
           find trackops -name '*.js' -print0 | xargs -0 -n1 node --check
 
       - name: Release notes
+        if: steps.tip.outputs.current == 'true'
         run: |
           range=${PREVIOUS:+$PREVIOUS..}HEAD
           git log --no-merges --format='- %s' "$range" -- trackops | head -50 > notes.md
@@ -68,6 +87,7 @@ jobs:
           cat notes.md
 
       - name: Build the zip and manifest
+        if: steps.tip.outputs.current == 'true'
         run: |
           zip -rq trackops.zip trackops -x '*.DS_Store' 'Thumbs.db'
           jq -n \
@@ -76,7 +96,7 @@ jobs:
             --arg url "https://github.com/$REPO" \
             --arg requires "$REQUIRES" \
             --arg requires_php "$REQUIRES_PHP" \
-            --arg released "$(date -u +%Y-%m-%d)" \
+            --arg released "$RELEASED" \
             --rawfile changelog notes.md \
             '{version: $version, download_url: $download_url, url: $url, requires: $requires, requires_php: $requires_php, released: $released, changelog: $changelog}' \
             > trackops.json
@@ -85,4 +105,5 @@ jobs:
       # One call: the tag, the release and both files appear together, so "latest" never points at a release
       # whose files are still uploading.
       - name: Publish
+        if: steps.tip.outputs.current == 'true'
         run: gh release create "$VERSION" trackops.zip trackops.json --repo "$REPO" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
