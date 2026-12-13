@@ -432,7 +432,7 @@
       try { return new Date(s).toLocaleDateString('en-GB', { ...o, timeZone: tz }); } catch { return new Date(s).toLocaleDateString('en-GB', o); }
     };
     // The events page's rule: held back, or not on sale until its go-live. Either way there's nothing to book yet.
-    // The API works `onSale` out on every request, so the Book button appears the moment the go-live passes.
+    // The API works `onSale` out on every request, so Book shows on the first page load after the go-live, cached page or not.
     const saleNote = e => e.comingSoon ? 'Tickets coming soon' : !e.onSale && e.onSaleAt ? `Tickets on sale ${saleDay(e.onSaleAt)}` : '';
     const evActions = (e, date) => {
       const note = saleNote(e);
