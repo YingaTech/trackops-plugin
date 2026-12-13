@@ -43,7 +43,7 @@
     while (s > 20 && (bg + 0.05) / (lum(c.map(v => v * s / 100)) + 0.05) < 4.5) s -= 5;
     return s === 70 ? '' : `;--trackops-tone:${s}%`;
   }
-  const pill = t => `<span class="${cx('tt-pill')}" style="--trackops-c:${colour(t.color) || PRIMARY}${pillTone(t.color)}"><i></i><span>${esc(t.name)}</span></span>`;
+  const pill = t => `<span class="${cx('tt-pill')}" style="--trackops-c:${colour(t.color) || PRIMARY}${pillTone(t.color)}"><span>${esc(t.name)}</span></span>`;
 
   // Loading wireframes: the calendar (same markup as the server prints in module.php) and a day's timetable.
   const skeleton = fares => `<div class="trackops-frame"><div class="trackops-skel${fares ? '' : ' trackops-solo'}" aria-busy="true" aria-label="Loading timetable">
@@ -80,6 +80,8 @@
       roster: root.dataset.locoRoster !== '0',
       trainLocos: root.dataset.trainLocos !== '0',
     };
+    // Event-only days on the phone: a ring in the event's colour (default) or a full circle of it.
+    const ring = root.dataset.eventDays !== 'fill';
     const TODAY = todayIso();
     const now = parse(TODAY);
 
@@ -251,15 +253,15 @@
       </div>`;
     }
 
-    // Card per day with timetable pill and event chips; opens the full timetable.
+    // Card per day with event chips, then timetable pill; opens the full timetable.
     function pillCell(c) {
       if (c.out) return `<div class="${cx('cell out')}"></div>`;
       const i = c.info;
       const action = i ? `data-full="${c.date}" aria-label="${esc(dayLabel(c))}"` : 'disabled';
       return `<button type="button" class="${cx('cell', flags(c))}" ${action}${i ? ` style="--trackops-c:${i.color}"` : ''}>
         <span class="${cx('cell-top')}"><span class="${cx('num')}">${c.day}</span></span>
-        ${i ? i.base.map(pill).join('') : ''}
         ${i ? i.events.map(e => `<span class="${cx('ev-chip')}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'};--trackops-ink:${ink(e.color)}"><span>${SPARKLE}${esc(e.name)}</span></span>`).join('') : ''}
+        ${i ? i.base.map(pill).join('') : ''}
       </button>`;
     }
 
@@ -300,9 +302,10 @@
         ${cells.map(c => {
           if (c.out) return `<span class="${cx('m-cell out')}"></span>`;
           const i = c.info;
-          // Filled with the timetable colour(s), or the event's on an event-only day.
+          // Filled with the timetable colour(s), which are all in the key. An event-only day is the event's colour(s),
+          // as a hollow ring unless the site chose full circles, so it can't be read as a timetable that isn't running.
           const cols = i ? (i.base.length ? i.base.map(t => t.color) : i.events.map(e => e.color)).map(colour).filter(Boolean) : [];
-          return `<button type="button" class="${cx('m-cell', flags(c), cols.length > 1 ? 'split' : '', i?.events.length ? 'ev' : '')}" ${i ? `data-full="${c.date}" aria-label="${esc(dayLabel(c))}"` : 'disabled'} style="--trackops-c:${cols[0] || PRIMARY};--trackops-c2:${cols[1] || cols[0] || PRIMARY};--trackops-ink:${ink(cols[0])}">${c.day}</button>`;
+          return `<button type="button" class="${cx('m-cell', flags(c), cols.length > 1 ? 'split' : '', i?.events.length ? 'ev' : '', ring && i && !i.base.length ? 'evonly' : '')}" ${i ? `data-full="${c.date}" aria-label="${esc(dayLabel(c))}"` : 'disabled'} style="--trackops-c:${cols[0] || PRIMARY};--trackops-c2:${cols[1] || cols[0] || PRIMARY};--trackops-ink:${ink(cols[0])}">${c.day}</button>`;
         }).join('')}</div>
         <div class="${cx('m-legend')}">${tts.map(([n, c]) => `<span class="${cx('chip')}" style="--trackops-c:${c}"><i></i>${esc(n)}</span>`).join('')}${ev ? `<span class="${cx('chip evk')}"><i></i>Special event</span>` : ''}</div>
         ${faresCard()}
@@ -318,12 +321,12 @@
         if (mon.toDateString() !== wk) { wk = mon.toDateString(); html += `<div class="${cx('ag-wk')}">Week of ${mon.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>`; }
         const i = c.info;
         html += `<button type="button" class="${cx('ag-row')}" data-full="${c.date}">
-          <span class="${cx('ag-date')}" style="--trackops-c:${i.color};--trackops-ink:${ink(i.color)}"><small>${DOW[(dt.getDay() + 6) % 7]}</small><b>${c.day}</b></span>
+          <span class="${cx('ag-date', ring && !i.base.length ? 'evonly' : '')}" style="--trackops-c:${i.color};--trackops-ink:${ink(i.color)}"><small>${DOW[(dt.getDay() + 6) % 7]}</small><b>${c.day}</b></span>
           <span class="${cx('ag-main')}">
             ${c.date === TODAY ? `<span class="${cx('ag-today')}">Today</span>` : ''}
+            ${i.events.map(e => `<span class="${cx('ag-ev')}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'}"><span class="${cx('ag-thumb')}">${e.thumb ? `<img src="${esc(e.thumb)}" alt="">` : SPARKLE}</span><span class="${cx('ag-name')}">${esc(e.name)}</span></span>`).join('')}
             ${i.base.map(pill).join('')}
-            ${i.events.map(e => `<span class="${cx('ag-ev')}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'}">${e.thumb ? `<img src="${esc(e.thumb)}" alt="">` : SPARKLE}${esc(e.name)}</span>`).join('')}
-          </span></button>`;
+          </span><span class="${cx('ag-go')}">${arrowSvg('M9 5l7 7-7 7')}</span></button>`;
       }
       return `<div class="${cx('ag-list')}">${html || `<div class="${cx('ag-empty')}">No trains scheduled this month yet.</div>`}</div>`;
     }

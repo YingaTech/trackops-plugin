@@ -24,6 +24,7 @@ function trackops_settings(): array
         'radius' => '',
         'btn_radius' => '',
         'heading_upper' => false,
+        'event_days' => 'ring',
         'tt_fares' => true,
         'tt_opening_times' => false,
         'tt_good_to_know' => true,
@@ -79,6 +80,7 @@ add_action('admin_init', function () {
                 'radius' => $px($input['radius'] ?? ''),
                 'btn_radius' => $px($input['btn_radius'] ?? ''),
                 'heading_upper' => ! empty($input['heading_upper']),
+                'event_days' => ($input['event_days'] ?? '') === 'fill' ? 'fill' : 'ring',
             ] + $parts;
         },
     ]);
@@ -233,6 +235,16 @@ function trackops_settings_page(): void
                 <tr>
                     <th scope="row">Headings</th>
                     <td><label><input name="<?php echo $field('heading_upper'); ?>" type="checkbox" value="1" <?php checked($s['heading_upper']); ?>> Capitals</label></td>
+                </tr>
+                <tr>
+                    <th scope="row">Event-only days</th>
+                    <td>
+                        <fieldset><legend class="screen-reader-text">Event-only days</legend>
+                            <label><input type="radio" name="<?php echo $field('event_days'); ?>" value="ring" <?php checked($s['event_days'], 'ring'); ?>> Circle outline</label><br>
+                            <label><input type="radio" name="<?php echo $field('event_days'); ?>" value="fill" <?php checked($s['event_days'], 'fill'); ?>> Full circle</label>
+                        </fieldset>
+                        <p class="description">How a day with special events but no regular timetable shows in the phone calendar and list, in the event's colour. An outline keeps it apart from the timetables in the key.</p>
+                    </td>
                 </tr>
             </table>
 

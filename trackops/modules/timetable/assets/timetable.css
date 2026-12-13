@@ -25,7 +25,8 @@
   --trackops-primary: #3d6b4f;          /* buttons, today, links */
   --trackops-on-primary: #fff;           /* text on primary and the header */
   --trackops-header: var(--trackops-primary); /* day timetable header band */
-  --trackops-secondary: #d98b2b;         /* event marker, tags */
+  --trackops-secondary: #d98b2b;         /* tags */
+  --trackops-event-dot: #e5a823;         /* special event marker: gold on every railway, never the brand colour */
   --trackops-text: #33302b;
   --trackops-heading-color: var(--trackops-text);
   --trackops-heading-case: none;
@@ -145,12 +146,9 @@
 .trackops-timetable .trackops-cell.trackops-off .trackops-num { color: color-mix(in srgb, var(--trackops-muted) 60%, transparent); font-weight: 500; }
 .trackops-timetable .trackops-cell.trackops-today .trackops-num { background: var(--trackops-primary); color: var(--trackops-on-primary); border-radius: 999px; padding: 0 9px; align-self: flex-start; }
 /* Timetable: a pill tinted with its TrackOps colour, text a darker shade of it at normal weight (as the mockup).
-   Pale colours get a darker shade (--trackops-tone, set by the script) so the text keeps 4.5:1.
-   The dot is inline so a long name wraps under it and uses the full pill width. */
+   Pale colours get a darker shade (--trackops-tone, set by the script) so the text keeps 4.5:1. */
 .trackops-timetable .trackops-tt-pill { display: block; font-size: 13px; font-weight: 500; padding: 5px 8px; border-radius: calc(var(--trackops-radius) * .6); min-width: 0;
   background: color-mix(in srgb, var(--trackops-c) 14%, var(--trackops-surface)); color: color-mix(in srgb, var(--trackops-c) var(--trackops-tone, 70%), black); }
-.trackops-timetable .trackops-tt-pill i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--trackops-c); margin-right: 7px; vertical-align: 0;
-  box-shadow: inset 0 0 0 1px #0000001f; }
 .trackops-timetable .trackops-tt-pill span { line-height: 1.2; }
 .trackops-timetable .trackops-ev-chip { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere;
   padding: 5px 8px; border-radius: calc(var(--trackops-radius) * .6); background: var(--trackops-c); color: var(--trackops-ink, #fff); min-width: 0; }
@@ -195,30 +193,44 @@
 .trackops-timetable .trackops-m-cell { width: 40px; height: 40px; justify-self: center; border: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; position: relative; background: none; padding: 0; }
 .trackops-timetable .trackops-m-cell.trackops-out { visibility: hidden; }
 .trackops-timetable .trackops-m-cell.trackops-off { color: color-mix(in srgb, var(--trackops-muted) 55%, transparent); font-weight: 400; }
-/* Running day: filled with its timetable's colour (or the event's, on an event-only day); two split diagonally.
-   Text is dark on pale colours (--trackops-ink, set by the script). Event days get a corner marker. */
+/* Running day: filled with its timetable's colour; two split diagonally. Text is dark on pale colours (--trackops-ink,
+   set by the script). Event-only days are a hollow ring in the event's colour(s). Any day with an event gets a corner marker. */
 .trackops-timetable .trackops-m-cell.trackops-run { background: var(--trackops-c); color: var(--trackops-ink, #fff); cursor: pointer; }
 .trackops-timetable .trackops-m-cell.trackops-run.trackops-split { background: linear-gradient(135deg, var(--trackops-c) 50%, var(--trackops-c2) 50%); }
-.trackops-timetable .trackops-m-cell.trackops-ev::after { content: ''; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--trackops-secondary); border: 2px solid var(--trackops-surface); }
+.trackops-timetable .trackops-m-cell.trackops-run.trackops-evonly { color: var(--trackops-text);
+  background: radial-gradient(closest-side, var(--trackops-surface) calc(100% - 3.5px), transparent calc(100% - 3px)), linear-gradient(135deg, var(--trackops-c) 50%, var(--trackops-c2) 50%); }
+.trackops-timetable .trackops-m-cell.trackops-ev::after { content: ''; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--trackops-event-dot); border: 2px solid var(--trackops-surface); }
 .trackops-timetable .trackops-m-cell.trackops-past { color: color-mix(in srgb, var(--trackops-muted) 45%, transparent); font-weight: 400; background: none; }
 .trackops-timetable .trackops-m-cell.trackops-today:not(.trackops-run) { box-shadow: inset 0 0 0 2px var(--trackops-primary); color: var(--trackops-primary); }
 .trackops-timetable .trackops-m-cell.trackops-today.trackops-run { box-shadow: 0 0 0 2px var(--trackops-surface), 0 0 0 4px var(--trackops-primary); }
 .trackops-timetable .trackops-m-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
 .trackops-timetable .trackops-m-legend .trackops-chip { font-size: 12px; padding: 4px 10px 4px 6px; }
-.trackops-timetable .trackops-m-legend .trackops-chip.trackops-evk i { background: var(--trackops-secondary); }
+.trackops-timetable .trackops-m-legend .trackops-chip.trackops-evk i { background: var(--trackops-event-dot); }
 
 .trackops-timetable .trackops-ag-list { padding: 0 16px 30px; display: flex; flex-direction: column; gap: 8px; }
 .trackops-timetable .trackops-ag-wk { font-size: 11px; font-weight: 700; color: var(--trackops-muted); text-transform: uppercase; letter-spacing: .08em; padding: 10px 4px 2px; }
-.trackops-timetable .trackops-ag-row { display: flex; gap: 12px; background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 10px; border: 0; text-align: left; cursor: pointer; align-items: stretch; width: 100%; }
+.trackops-timetable .trackops-ag-row { display: flex; gap: 12px; background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 10px 6px 10px 10px;
+  box-shadow: 0 1px 2px #0000000f; text-align: left; cursor: pointer; align-items: stretch; width: 100%; color: inherit; font: inherit; }
+/* A tappable card: bordered, with a chevron; darkens a touch when pressed. */
+.trackops-timetable .trackops-ag-row:active { background: var(--trackops-page); }
+.trackops-timetable .trackops-ag-row:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, transparent); outline-offset: 2px; }
+.trackops-timetable .trackops-ag-go { flex: none; align-self: center; display: grid; color: var(--trackops-muted); }
+.trackops-timetable .trackops-ag-go svg { width: 18px; height: 18px; }
 .trackops-timetable .trackops-ag-date { width: 52px; flex: none; border-radius: calc(var(--trackops-radius) * .75); background: var(--trackops-c); color: var(--trackops-ink, #fff); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; }
+.trackops-timetable .trackops-ag-date.trackops-evonly { background: var(--trackops-surface); color: var(--trackops-text); box-shadow: inset 0 0 0 3px var(--trackops-c); }
 .trackops-timetable .trackops-ag-date small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
 .trackops-timetable .trackops-ag-date b { font-family: var(--trackops-heading); font-size: 22px; line-height: 1.1; }
-.trackops-timetable .trackops-ag-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.trackops-timetable .trackops-ag-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
 .trackops-timetable .trackops-ag-main .trackops-tt-pill { align-self: flex-start; }
 .trackops-timetable .trackops-ag-sub { font-size: 12.5px; color: var(--trackops-muted); }
-.trackops-timetable .trackops-ag-ev { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--trackops-text); }
-.trackops-timetable .trackops-ag-ev svg { color: var(--trackops-c); flex: none; }
-.trackops-timetable .trackops-ag-ev img { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; }
+/* Event: its 16:9 thumb as cropped in TrackOps (never re-cropped; there's no square size), or a sparkle on the
+   event's tint, beside its name, which wraps to two lines at most. */
+.trackops-timetable .trackops-ag-ev { display: flex; align-items: center; gap: 10px; }
+.trackops-timetable .trackops-ag-thumb { width: 64px; aspect-ratio: 16 / 9; flex: none; border-radius: calc(var(--trackops-radius) * .6); overflow: hidden; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--trackops-c) 14%, var(--trackops-surface)); color: var(--trackops-c); box-shadow: inset 0 0 0 1px #0000000f; }
+.trackops-timetable .trackops-ag-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.trackops-timetable .trackops-ag-name { font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--trackops-heading-color, var(--trackops-text)); min-width: 0;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .trackops-timetable .trackops-ag-today { font-size: 10px; font-weight: 700; color: var(--trackops-primary); text-transform: uppercase; letter-spacing: .08em; }
 .trackops-timetable .trackops-ag-empty { text-align: center; padding: 50px 20px; color: var(--trackops-muted); }
 

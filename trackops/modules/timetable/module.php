@@ -59,13 +59,14 @@ add_shortcode('trackops_timetable', function ($atts) {
     wp_enqueue_script('trackops-timetable');
 
     return sprintf(
-        '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s"%s>'
+        '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s" data-event-days="%s"%s>'
             . trackops_timetable_skeleton($on['fares']) . '</div>',
         $atts['width'] === 'content' ? '' : ' trackops-bleed',
         esc_attr($s['api']),
         esc_attr($railway),
         esc_attr(esc_url($atts['book_url'])),
         esc_attr(esc_url(trackops_route_url('events'))),
+        $s['event_days'] === 'fill' ? 'fill' : 'ring',
         $parts,
     );
 });
