@@ -359,8 +359,8 @@
     }
 
     // One table per direction: every train of the day is a column, in departure order, whichever timetable it's
-    // from, with the stations down the side. With more than one timetable, each train's run is tinted in its
-    // timetable's colour and the timetables' names head their columns. `seen` collects what the key needs to explain.
+    // from, with the stations down the side. Each train's run is tinted in its timetable's colour; with more than one
+    // timetable, the timetables' names head their columns. `seen` collects what the key needs to explain.
     function dirTable(list, S, many, seen) {
       list = [...list].sort((x, y) => x.times[0][2].localeCompare(y.times[0][2]));
       const fwd = list[0].b >= list[0].a;
@@ -377,7 +377,7 @@
       const spans = list.map(span);
       const cell = (t, r, n, [s0, s1]) => {
         if (n < s0 || n > s1) return `<td class="${cx('off')}"></td>`;
-        const tint = many ? ` style="--trackops-c:${t.tt.color}"` : '';
+        const tint = ` style="--trackops-c:${t.tt.color}"`;
         const edge = [n === s0 ? 'top' : '', n === s1 ? 'bot' : ''];
         const x = at(t, r.st), arr = arrOf(t, r.st), dep = depOf(t, r.st);
         if (!x.length || x.every(y => y[1] === 'PASS')) {
@@ -469,11 +469,14 @@
       const loaded = state.days[date];
       const failed = state.dayErrors[date];
       const indexed = state.byDate[date]?.timetables || [];
-      const day = (loaded || []).filter(t => t.trains.length);
+      // A timetable counts once a train goes somewhere: one that only calls at one station (an event's placeholder,
+      // say) has no times worth a table.
+      const day = (loaded || []).filter(t => t.trains.some(tr => tr.times.length > 1));
       // Until the day loads, the calendar's own list of its timetables decides the header, so it doesn't change colour.
       const lead = loaded ? leadOf(day) : leadOf(indexed.filter(t => t.trains !== 0).map(t => ({ name: t.event?.name?.trim() || t.name, color: t.color, event: t.event })));
-      const hc = colour(lead?.color) || (i && !indexed.length ? colour(i.events[0]?.color) : '');
-      const sub = lead ? lead.name : !i ? 'No trains running' : !indexed.length ? i.events.map(e => e.name).join(' + ') : '';
+      const evOnly = i && (loaded ? !day.length : !indexed.length);
+      const hc = colour(lead?.color) || (evOnly ? colour(i.events[0]?.color) : '');
+      const sub = lead ? lead.name : !i ? 'No trains running' : evOnly ? i.events.map(e => e.name).join(' + ') : '';
       const vars = hc ? ` style="--trackops-hd:${deepen(hc, 3)};--trackops-bk:${deepen(hc, 4.5)};--trackops-bk-ink:${deepInk(hc)}"` : '';
       const head = `<header class="${cx('f-head pelmet')}"${hc ? ` style="--trackops-c:${deepen(hc, 3)};--trackops-ink:${deepInk(hc)}"` : ''}>
           <button type="button" class="${cx('back')}" data-close>✕ Close</button>
@@ -682,16 +685,17 @@
     const body = box.querySelector('.trackops-f-body');
     if (!body) return;
     const desk = getComputedStyle(body).display === 'grid';
+    // Trains may close up to the phone's column width (56px) to fit, rather than scroll.
+    const MIN = 56, stnOf = tb => tb.querySelector('tbody .trackops-tt-station').offsetWidth, nOf = tb => tb.tBodies[0].rows[0].cells.length - 1;
     box.querySelectorAll('.trackops-dirs').forEach(ds => {
       const tables = [...ds.querySelectorAll('table.trackops-tt')];
       ds.classList.remove('trackops-pair');
       tables.forEach(tb => { tb.style.width = ''; tb.style.removeProperty('--trackops-cw'); tb.closest('.trackops-dir').classList.remove('trackops-fit'); });
       // Side by side, the station column is 30px narrower (see .trackops-pair in timetable.css).
-      if (desk && tables.length === 2) ds.classList.toggle('trackops-pair', tables.every(tb => tb.offsetWidth - 30 <= (ds.clientWidth - 40) / 2));
+      if (desk && tables.length === 2) ds.classList.toggle('trackops-pair', tables.every(tb => stnOf(tb) - 30 + nOf(tb) * MIN <= (ds.clientWidth - 40) / 2));
       tables.forEach(tb => {
-        const sc = tb.parentElement;
-        if (sc.scrollWidth > sc.clientWidth + 1) return;
-        const stn = tb.querySelector('tbody .trackops-tt-station').offsetWidth, n = tb.tBodies[0].rows[0].cells.length - 1;
+        const sc = tb.parentElement, stn = stnOf(tb), n = nOf(tb);
+        if (stn + n * MIN > sc.clientWidth) return;
         const cw = Math.min(Math.floor((sc.clientWidth - stn) / n), desk ? 120 : Infinity);
         tb.style.setProperty('--trackops-cw', cw + 'px');
         tb.style.width = stn + n * cw + 'px';

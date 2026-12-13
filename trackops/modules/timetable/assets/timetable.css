@@ -296,9 +296,9 @@
 .trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev p { font-size: 15px; }
 .trackops-timetable .trackops-f-none { padding: 30px; color: var(--trackops-muted); font-size: 17px; background: var(--trackops-page); border-radius: var(--trackops-radius); text-align: center; }
 
-/* The day's timetable: a column per train, stations down the frozen left column. With several timetables, each
-   train's run (and nothing else) is tinted in its timetable's colour, under a rule and name in that colour; with one,
-   it's a plain ruled grid. Cells set their own borders and backgrounds so a theme's striped rows can't reach them. */
+/* The day's timetable: a column per train, stations down the frozen left column. Each train's run (and
+   nothing else) is tinted in its timetable's colour; with several timetables, under a rule and name in that colour.
+   Cells set their own borders and backgrounds so a theme's striped rows can't reach them. */
 .trackops-timetable .trackops-scroll { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .trackops-timetable .trackops-scroll::-webkit-scrollbar { display: none; }
 .trackops-timetable table.trackops-tt { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -317,15 +317,15 @@
 .trackops-timetable table.trackops-tt td { width: var(--trackops-tw); min-width: var(--trackops-tw); max-width: var(--trackops-tw); height: 40px; text-align: center; font-size: 16px; color: var(--trackops-text);
   background: var(--trackops-surface); }
 .trackops-timetable table.trackops-tt td + td, .trackops-timetable table.trackops-tt thead th + th { border-left: 2px solid var(--trackops-surface); }
-.trackops-timetable table.trackops-tt:not(.trackops-solo) td:not(.trackops-off) { background: color-mix(in srgb, var(--trackops-c) 13%, var(--trackops-surface)); }
-.trackops-timetable table.trackops-tt:not(.trackops-solo) td.trackops-top { border-top-left-radius: 8px; border-top-right-radius: 8px; }
-.trackops-timetable table.trackops-tt:not(.trackops-solo) td.trackops-bot { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+.trackops-timetable table.trackops-tt td:not(.trackops-off) { background: color-mix(in srgb, var(--trackops-c) 13%, var(--trackops-surface)); }
+.trackops-timetable table.trackops-tt td.trackops-top { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.trackops-timetable table.trackops-tt td.trackops-bot { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
 /* Row rules: between tinted runs a hairline of white; across empty cells and plain grids, the line colour. Never
    between a station's arr and dep rows. */
 .trackops-timetable table.trackops-tt tbody tr + tr td { border-top: 1px solid var(--trackops-surface); }
-.trackops-timetable table.trackops-tt tbody tr + tr td.trackops-off, .trackops-timetable table.trackops-tt.trackops-solo tbody tr + tr td { border-top-color: var(--trackops-line); }
+.trackops-timetable table.trackops-tt tbody tr + tr td.trackops-off { border-top-color: var(--trackops-line); }
 .trackops-timetable table.trackops-tt tbody tr + tr.trackops-pair td { border-top-color: transparent; }
-.trackops-timetable table.trackops-tt:not(.trackops-solo) tbody tr.trackops-pair td:not(.trackops-off) { border-top-color: var(--trackops-surface); }
+.trackops-timetable table.trackops-tt tbody tr.trackops-pair td:not(.trackops-off) { border-top-color: var(--trackops-surface); }
 .trackops-timetable table.trackops-tt td.trackops-pass { color: color-mix(in srgb, var(--trackops-muted) 80%, transparent); font-size: 13px; }
 .trackops-timetable table.trackops-tt td.trackops-a::after { content: 'a'; font-size: 11px; margin-left: 1px; color: var(--trackops-muted); }
 /* Header: each timetable's name under a rule in its colour, over its trains; then train names; then locos. */
@@ -511,8 +511,9 @@
 .trackops-timetable .trackops-tt-desc { font-size: 16px; line-height: 1.5; white-space: pre-line; max-width: 70ch; }
 /* A day with no trains: what's open, laid out across the width rather than in a narrow sidebar column. */
 .trackops-timetable .trackops-f-body.trackops-quiet .trackops-f-main > .trackops-f-sec { max-width: 640px; }
-/* The modal is appended to <body>; stop the page scrolling behind it. */
-html.trackops-modal-open, html.trackops-modal-open body { overflow: hidden; }
+/* The modal is appended to <body>; stop the page scrolling behind it. Only <body>: hiding <html>'s overflow too
+   stops a theme's body overflow-x (Talyllyn's) reaching the viewport, which loses the page's scroll position. */
+html.trackops-modal-open body { overflow: hidden; }
 /* The modal fills the viewport, and a container can't query itself, so this one is a media query. */
 @media (max-width: 640px) {
   .trackops-timetable.trackops-modal-bg { padding: 40px 0 0; }
