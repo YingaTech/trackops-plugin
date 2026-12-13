@@ -436,7 +436,8 @@
   .trackops-timetable table.trackops-tt.trackops-ad .trackops-tt-station { padding-right: 32px; }
   .trackops-timetable table.trackops-tt tbody .trackops-tt-station, .trackops-timetable table.trackops-tt td { height: 36px; }
   .trackops-timetable table.trackops-tt td { font-size: 15px; }
-  .trackops-timetable .trackops-f-way h3 { font-size: 20px; }
+  .trackops-timetable .trackops-f-way { justify-content: center; }
+  .trackops-timetable .trackops-f-way h3 { font-size: 20px; text-align: center; }
   .trackops-timetable .trackops-dirs { gap: 32px; }
   .trackops-timetable .trackops-tt-key { font-size: 12.5px; }
   /* Events beside a timetable: a row of cards to swipe through. */
