@@ -15,3 +15,5 @@
 :where(.wp-block-trackops-event :is(a, button):not(.trackops-ev-link)) { position: relative; z-index: 2; }
 /* Search mode: link to the full events listing for the same words. */
 .trackops-events-loop-more { margin: 14px 0 0; font-weight: 700; }
+/* Search box mode: what was searched for, and a way back to every event. */
+.trackops-events-loop-status { margin: 8px 0 0; }
