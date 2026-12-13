@@ -235,27 +235,46 @@
 .trackops-timetable .trackops-ag-empty { text-align: center; padding: 50px 20px; color: var(--trackops-muted); }
 
 /* ---------- full day timetable ---------- */
-.trackops-timetable .trackops-full { background: var(--trackops-surface); border-radius: var(--trackops-radius); overflow: hidden; box-shadow: 0 10px 30px #0000000f; max-width: 1200px; margin: 0 auto; }
+/* Clipped rather than hidden, so the phone's Book bar can still stick to the bottom of the screen. */
+.trackops-timetable .trackops-full { background: var(--trackops-surface); border-radius: var(--trackops-radius); overflow: clip; box-shadow: 0 10px 30px #0000000f; max-width: 1240px; margin: 0 auto;
+  --trackops-sw: 180px; --trackops-tw: 66px; }
 .trackops-timetable .trackops-f-head { padding: 22px 28px 26px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; }
 .trackops-timetable .trackops-back { justify-self: start; border: 0; background: #0003; color: inherit; border-radius: var(--trackops-btn-radius); padding: 9px 16px; font-weight: 700; font-size: 14px; cursor: pointer; }
 .trackops-timetable .trackops-back:hover { background: #0005; }
 .trackops-timetable .trackops-f-title { text-align: center; }
 .trackops-timetable .trackops-f-title small { font-size: 13px; font-weight: 500; opacity: .85; text-transform: uppercase; letter-spacing: .08em; }
 .trackops-timetable .trackops-f-title h2 { font-family: var(--trackops-heading); font-weight: 900; font-size: clamp(26px, 3.4vw, 40px); margin: 2px 0 4px; }
-.trackops-timetable .trackops-f-title p { font-style: italic; opacity: .9; }
-.trackops-timetable .trackops-f-body { padding: 34px 28px 30px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
-.trackops-timetable .trackops-f-main { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
-.trackops-timetable .trackops-f-side { display: flex; flex-direction: column; gap: 40px; position: sticky; top: var(--trackops-sticky-top); }
-.trackops-timetable .trackops-f-side .trackops-btn { display: block; }
+.trackops-timetable .trackops-f-title p { font-family: var(--trackops-heading); font-style: italic; font-weight: 700; font-size: 22px; line-height: 1.2; }
+.trackops-timetable .trackops-f-body { padding: 44px 40px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; }
+.trackops-timetable .trackops-f-main { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+.trackops-timetable .trackops-f-side { display: flex; flex-direction: column; gap: 36px; min-width: 0; }
+.trackops-timetable .trackops-f-book .trackops-btn { display: block; padding: 15px 18px; font-size: 16px;
+  background: var(--trackops-bk, var(--trackops-primary)); border-color: var(--trackops-bk, var(--trackops-primary)); color: var(--trackops-bk-ink, var(--trackops-on-primary)); }
 .trackops-timetable .trackops-f-sec { min-width: 0; }
 .trackops-timetable .trackops-f-sec h3 { font-family: var(--trackops-heading); font-weight: 900; color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); font-size: 22px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
 .trackops-timetable .trackops-f-sec h3 i { width: 14px; height: 14px; border-radius: 50%; background: var(--trackops-c); }
 .trackops-timetable .trackops-f-sec h3 em { font-family: var(--trackops-body); font-weight: 400; font-size: 14px; color: var(--trackops-muted); margin-left: auto; }
-.trackops-timetable .trackops-f-side .trackops-f-sec h3, .trackops-timetable .trackops-f-body.trackops-quiet .trackops-f-main > .trackops-f-sec h3 { font-size: 18px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 3px solid var(--trackops-line); }
-.trackops-timetable .trackops-f-dirs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 22px; }
-.trackops-timetable .trackops-f-dirs > div { min-width: 0; }
-.trackops-timetable .trackops-f-dir { font-family: var(--trackops-heading); font-size: 20px; font-weight: 700; color: var(--trackops-heading-color); text-align: center; margin: 26px 0 14px; }
-.trackops-timetable .trackops-f-dirs > div:first-child .trackops-f-dir { margin-top: 0; }
+.trackops-timetable .trackops-f-side .trackops-f-sec h3, .trackops-timetable .trackops-f-rostersec h3, .trackops-timetable .trackops-f-body.trackops-quiet .trackops-f-main > .trackops-f-sec h3 { font-size: 18px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 3px solid var(--trackops-line); }
+/* Directions stacked; on desktop, side by side when both fit (the script decides), with a narrower station column. */
+.trackops-timetable .trackops-dirs { display: flex; flex-direction: column; gap: 36px; }
+.trackops-timetable .trackops-dirs.trackops-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; --trackops-sw: 150px; }
+.trackops-timetable .trackops-dir { min-width: 0; }
+/* The route as the heading, "to" set quietly. On phones a long arrow after it says the trains carry on sideways. */
+.trackops-timetable .trackops-f-way { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.trackops-timetable .trackops-f-way h3 { flex: none; max-width: 100%; font-family: var(--trackops-heading); font-weight: 900; font-size: 22px; line-height: 1.2;
+  color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); text-wrap: balance; }
+.trackops-timetable .trackops-f-way h3 i { font-style: italic; font-weight: 400; font-size: .82em; color: var(--trackops-muted); margin: 0 2px; }
+.trackops-timetable .trackops-f-go { display: none; flex: 1; min-width: 40px; height: 30px; border: 0; background: none; padding: 0; cursor: pointer; position: relative;
+  color: color-mix(in srgb, var(--trackops-hd, var(--trackops-header)) 70%, #fff); }
+.trackops-timetable .trackops-f-go::before { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 2.5px; margin-top: -1.25px; background: currentColor; border-radius: 2px; }
+/* At the end of the trains its head glides back along the line and turns round, rather than snapping. */
+.trackops-timetable .trackops-f-go::after { content: ''; position: absolute; left: calc(100% - 14px); top: 50%; width: 10px; height: 10px; margin-top: -6px;
+  border-top: 2.5px solid currentColor; border-right: 2.5px solid currentColor; border-radius: 1px; transform: rotate(45deg);
+  transition: left .45s cubic-bezier(.65, 0, .35, 1), transform .45s cubic-bezier(.65, 0, .35, 1); }
+.trackops-timetable .trackops-dir.trackops-atend .trackops-f-go::after { left: 2px; transform: rotate(-135deg); }
+.trackops-timetable .trackops-f-go:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, transparent); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .trackops-timetable .trackops-f-go::after { transition: none; } }
+.trackops-timetable .trackops-tt-key { margin-top: 16px; font-size: 13px; color: var(--trackops-muted); }
 .trackops-timetable .trackops-f-evs { display: flex; flex-direction: column; gap: 14px; }
 .trackops-timetable .trackops-f-ev { position: relative; border-radius: var(--trackops-radius); overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--trackops-c) 40%, var(--trackops-surface)); transition: border-color .15s, box-shadow .15s; }
 /* The whole card opens the event: its "More about this event" link stretches over it. Book stays clickable on top. */
@@ -277,31 +296,64 @@
 .trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev p { font-size: 15px; }
 .trackops-timetable .trackops-f-none { padding: 30px; color: var(--trackops-muted); font-size: 17px; background: var(--trackops-page); border-radius: var(--trackops-radius); text-align: center; }
 
-/* Plain white/grey stripes with heavy rules, after the railway's old printed-style timetable. */
-.trackops-timetable .trackops-scroll { overflow-x: auto; }
-.trackops-timetable table.trackops-tt { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; border-top: 3px solid var(--trackops-line); border-bottom: 3px solid var(--trackops-line); }
-.trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 8px 12px; white-space: nowrap; vertical-align: middle; border: 0; background: var(--trackops-surface); }
-.trackops-timetable table.trackops-tt tbody tr { border-top: 3px solid var(--trackops-line); }
-.trackops-timetable table.trackops-tt tbody tr:first-child { border-top: 0; }
-.trackops-timetable table.trackops-tt tbody tr.trackops-tt-band > * { background: var(--trackops-stripe); }
-.trackops-timetable table.trackops-tt tbody tr.trackops-tt-sub { border-top: 1px solid var(--trackops-line); }
-.trackops-timetable table.trackops-tt .trackops-tt-station { text-align: left; font-weight: 700; position: sticky; left: 0; z-index: 1; min-width: 140px; }
-/* Sticks just right of the station column, whose width the script measures (a long name can't slide under it). */
-.trackops-timetable table.trackops-tt .trackops-tt-kind { padding-left: 14px; position: sticky; left: var(--trackops-st, 140px); z-index: 1; font-weight: 400; text-align: left; transition: box-shadow .15s; }
-.trackops-timetable .trackops-scrolled table.trackops-tt .trackops-tt-kind { box-shadow: 8px 0 8px -6px #0000002e; }
+/* The day's timetable: a column per train, stations down the frozen left column. With several timetables, each
+   train's run (and nothing else) is tinted in its timetable's colour, under a rule and name in that colour; with one,
+   it's a plain ruled grid. Cells set their own borders and backgrounds so a theme's striped rows can't reach them. */
+.trackops-timetable .trackops-scroll { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.trackops-timetable .trackops-scroll::-webkit-scrollbar { display: none; }
+.trackops-timetable table.trackops-tt { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 0; white-space: nowrap; border: 0; background: none; }
+.trackops-timetable table.trackops-tt .trackops-tt-station { position: sticky; left: 0; z-index: 2; background: var(--trackops-surface); text-align: left; font-weight: 400; font-size: 15px; line-height: 1.2;
+  color: var(--trackops-text); padding: 0 10px 0 0; width: var(--trackops-sw); min-width: var(--trackops-sw); max-width: var(--trackops-sw); white-space: normal; overflow-wrap: break-word;
+  box-shadow: 1px 0 0 var(--trackops-line); }
+.trackops-timetable table.trackops-tt tbody .trackops-tt-station { height: 40px; }
+/* "arr" and "dep" beside a station where a train waits; its column is wider so they fit. */
+.trackops-timetable table.trackops-tt.trackops-ad { --trackops-sw: 206px; }
+.trackops-timetable .trackops-pair table.trackops-tt.trackops-ad { --trackops-sw: 176px; }
+.trackops-timetable table.trackops-tt.trackops-ad .trackops-tt-station { padding-right: 36px; }
+.trackops-timetable table.trackops-tt .trackops-tt-station small { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--trackops-muted); }
+.trackops-timetable table.trackops-tt tbody tr + tr th { border-top: 1px solid var(--trackops-line); }
+.trackops-timetable table.trackops-tt tbody tr.trackops-pair th { border-top: 0; }
+.trackops-timetable table.trackops-tt td { width: var(--trackops-tw); min-width: var(--trackops-tw); max-width: var(--trackops-tw); height: 40px; text-align: center; font-size: 16px; color: var(--trackops-text);
+  background: var(--trackops-surface); }
+.trackops-timetable table.trackops-tt td + td, .trackops-timetable table.trackops-tt thead th + th { border-left: 2px solid var(--trackops-surface); }
+.trackops-timetable table.trackops-tt:not(.trackops-solo) td:not(.trackops-off) { background: color-mix(in srgb, var(--trackops-c) 13%, var(--trackops-surface)); }
+.trackops-timetable table.trackops-tt:not(.trackops-solo) td.trackops-top { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.trackops-timetable table.trackops-tt:not(.trackops-solo) td.trackops-bot { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+/* Row rules: between tinted runs a hairline of white; across empty cells and plain grids, the line colour. Never
+   between a station's arr and dep rows. */
+.trackops-timetable table.trackops-tt tbody tr + tr td { border-top: 1px solid var(--trackops-surface); }
+.trackops-timetable table.trackops-tt tbody tr + tr td.trackops-off, .trackops-timetable table.trackops-tt.trackops-solo tbody tr + tr td { border-top-color: var(--trackops-line); }
+.trackops-timetable table.trackops-tt tbody tr + tr.trackops-pair td { border-top-color: transparent; }
+.trackops-timetable table.trackops-tt:not(.trackops-solo) tbody tr.trackops-pair td:not(.trackops-off) { border-top-color: var(--trackops-surface); }
+.trackops-timetable table.trackops-tt td.trackops-pass { color: color-mix(in srgb, var(--trackops-muted) 80%, transparent); font-size: 13px; }
+.trackops-timetable table.trackops-tt td.trackops-a::after { content: 'a'; font-size: 11px; margin-left: 1px; color: var(--trackops-muted); }
+/* Header: each timetable's name under a rule in its colour, over its trains; then train names; then locos. */
+.trackops-timetable table.trackops-tt thead th { vertical-align: bottom; font-weight: 500; }
+.trackops-timetable table.trackops-tt tr.trackops-nm th:not(.trackops-tt-station) { vertical-align: top; text-align: left; padding: 5px 6px 8px; font-size: 12px; font-weight: 700; line-height: 1.2;
+  border-top: 3px solid color-mix(in srgb, var(--trackops-c) 80%, black); color: color-mix(in srgb, var(--trackops-c) 55%, black); white-space: nowrap; }
+.trackops-timetable table.trackops-tt tr.trackops-nm th + th { border-left-width: 4px; }
+/* A long run's name stays in view beside the station column as the trains scroll under it. */
+.trackops-timetable table.trackops-tt tr.trackops-nm th span { position: sticky; left: calc(var(--trackops-frozen, var(--trackops-sw)) + 6px); display: block; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.trackops-timetable table.trackops-tt tr.trackops-nm th.trackops-one { padding: 5px 4px 8px; font-size: 10.5px; white-space: normal; }
+.trackops-timetable table.trackops-tt tr.trackops-nm th.trackops-one span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; }
+.trackops-timetable table.trackops-tt tr.trackops-tn th:not(.trackops-tt-station) { font-size: 11px; line-height: 1.15; color: var(--trackops-muted); padding: 0 2px 6px; white-space: normal; max-width: var(--trackops-tw); text-align: center; }
+.trackops-timetable table.trackops-tt tr.trackops-lo th:not(.trackops-tt-station) { font-size: 11px; line-height: 1.2; font-weight: 700; color: var(--trackops-text); padding: 0 2px 7px; white-space: normal; max-width: var(--trackops-tw); text-align: center; vertical-align: top; }
+/* When every train fits, the script spreads them evenly (--trackops-cw). */
+.trackops-timetable .trackops-fit table.trackops-tt td, .trackops-timetable .trackops-fit table.trackops-tt :is(tr.trackops-tn, tr.trackops-lo) th:not(.trackops-tt-station) {
+  width: var(--trackops-cw); min-width: var(--trackops-cw); max-width: var(--trackops-cw); }
 /* Edge fades: right while more trains are off to the side, left (beside the frozen columns) once scrolled.
    The script toggles them and keeps them clear of the frozen columns and the scrollbar. */
 .trackops-timetable .trackops-tt-wrap { position: relative; }
-.trackops-timetable .trackops-tt-wrap::before, .trackops-timetable .trackops-tt-wrap::after { content: ''; position: absolute; top: 3px; bottom: calc(3px + var(--trackops-sb, 0px)); width: 48px;
+.trackops-timetable .trackops-tt-wrap::before, .trackops-timetable .trackops-tt-wrap::after { content: ''; position: absolute; top: 0; bottom: var(--trackops-sb, 0px); width: 36px;
   pointer-events: none; z-index: 2; opacity: 0; transition: opacity .15s; }
 .trackops-timetable .trackops-tt-wrap::before { left: var(--trackops-frozen, 0px); background: linear-gradient(to left, transparent, var(--trackops-surface)); }
 .trackops-timetable .trackops-tt-wrap::after { right: 0; background: linear-gradient(to right, transparent, var(--trackops-surface)); }
 .trackops-timetable .trackops-tt-wrap.trackops-scrolled::before, .trackops-timetable .trackops-tt-wrap.trackops-more::after { opacity: 1; }
-/* Arrow buttons: small circles in the timetable colour (glyph dark or white by luminance), centred in the fades (so they only cover the column that's already faded),
-   appearing with them. */
-.trackops-timetable .trackops-tt-nudge { position: absolute; top: 50%; z-index: 3; width: 30px; height: 30px; margin-top: -15px; padding: 0; border-radius: 50%;
-  display: grid; place-items: center; cursor: pointer; background: var(--trackops-c, var(--trackops-surface)); color: var(--trackops-ink, var(--trackops-text));
-  border: 1px solid #0000000f; box-shadow: 0 1px 2px #00000014, 0 2px 6px #0000001a;
+/* Arrow buttons: dark circles in the fades (so they only cover the column that's already faded), appearing with them. */
+.trackops-timetable .trackops-tt-nudge { position: absolute; top: 50%; z-index: 3; width: 34px; height: 34px; margin-top: -17px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; background: #222c; color: #fff;
+  border: 0; box-shadow: 0 1px 2px #00000014, 0 2px 6px #0000001a;
   opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s, box-shadow .15s, transform .15s; }
 .trackops-timetable .trackops-tt-nudge svg { width: 14px; height: 14px; stroke-width: 2.6; }
 .trackops-timetable .trackops-tt-nudge:hover { box-shadow: 0 1px 2px #0000001a, 0 4px 10px #00000024; transform: scale(1.06); }
@@ -309,16 +361,6 @@
 .trackops-timetable .trackops-tt-nudge.trackops-next { right: 9px; }
 .trackops-timetable .trackops-tt-wrap.trackops-scrolled .trackops-prev, .trackops-timetable .trackops-tt-wrap.trackops-more .trackops-next { opacity: 1; visibility: visible; }
 .trackops-timetable .trackops-scroll:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, transparent); outline-offset: 2px; }
-.trackops-timetable table.trackops-tt .trackops-tt-time { text-align: center; width: var(--trackops-tw); }
-/* Station + kind shrink to content; the filler soaks up width left over on quiet days so stripes still run full width. */
-.trackops-timetable table.trackops-tt .trackops-tt-station, .trackops-timetable table.trackops-tt .trackops-tt-kind { width: 1%; }
-.trackops-timetable table.trackops-tt .trackops-tt-fill { padding: 0; }
-.trackops-timetable table.trackops-tt .trackops-tt-time.trackops-pass { color: color-mix(in srgb, var(--trackops-muted) 70%, transparent); font-size: 13px; }
-.trackops-timetable table.trackops-tt thead th { font-size: 12px; font-weight: 500; line-height: 1.25; color: var(--trackops-muted); padding-top: 10px; padding-bottom: 6px; text-align: center; vertical-align: bottom; white-space: normal; }
-/* Train name, then its loco(s) smaller and lighter. Long loco names wrap between words rather than widening the column. */
-.trackops-timetable table.trackops-tt .trackops-tt-train, .trackops-timetable table.trackops-tt .trackops-tt-loco { display: block; }
-.trackops-timetable table.trackops-tt .trackops-tt-loco { font-size: 11px; font-weight: 400; color: var(--trackops-muted); }
-.trackops-timetable table.trackops-tt .trackops-tt-train + .trackops-tt-loco { margin-top: 2px; }
 
 /* Sidebar cards: fares, open today. Cells set their own border and background: a theme's striped
    `tr:nth-child(odd) td` (0,1,3) beats the reset, but not these. */
@@ -339,17 +381,20 @@
 .trackops-timetable .trackops-open-row span { font-size: 13px; color: var(--trackops-muted); }
 .trackops-timetable .trackops-open-row em { font-style: normal; font-weight: 500; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.trackops-timetable .trackops-roster { display: flex; flex-direction: column; gap: 12px; }
-.trackops-timetable .trackops-loco { display: flex; align-items: stretch; gap: 16px; padding-right: 14px; border-radius: var(--trackops-radius); background: var(--trackops-surface); border: 1px solid var(--trackops-line); overflow: hidden; }
-/* Photo slot: 4:3, with the loco's picture or a placeholder icon. Grows with a long list of departures. */
-.trackops-timetable .trackops-loco-img { position: relative; width: 112px; min-height: 84px; flex: none; display: grid; place-items: center; background: var(--trackops-page); color: var(--trackops-muted); }
+.trackops-timetable .trackops-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.trackops-timetable .trackops-loco { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: var(--trackops-radius); background: var(--trackops-surface); border: 1px solid var(--trackops-line); overflow: hidden; }
+/* Photo slot: 4:3, with the loco's picture, or its number like a cabside numberplate on a tint of the day's colour. */
+.trackops-timetable .trackops-loco-img { position: relative; width: 96px; aspect-ratio: 4 / 3; flex: none; border-radius: calc(var(--trackops-radius) * .75); overflow: hidden; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--trackops-hd, var(--trackops-header)) 14%, var(--trackops-surface)); color: color-mix(in srgb, var(--trackops-hd, var(--trackops-header)) 75%, black); }
+.trackops-timetable .trackops-loco-no { font-family: var(--trackops-heading); font-weight: 900; font-size: 28px; line-height: 1; text-align: center; }
+.trackops-timetable .trackops-loco-no small { display: block; font-family: var(--trackops-body); font-weight: 700; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; opacity: .75; }
 /* Out of flow, so a large thumbnail fills the slot instead of sizing it. */
 .trackops-timetable .trackops-loco-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.trackops-timetable .trackops-loco b { display: block; font-size: 15px; }
-.trackops-timetable .trackops-loco > div { align-self: center; min-width: 0; padding: 8px 0; }
+.trackops-timetable .trackops-loco > div b { display: block; font-size: 16px; }
+.trackops-timetable .trackops-loco > div { min-width: 0; }
 /* One line per starting station: the station, then its times. */
-.trackops-timetable .trackops-loco-deps { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--trackops-muted); font-variant-numeric: tabular-nums; }
-.trackops-timetable .trackops-loco-from { color: var(--trackops-text); font-weight: 500; }
+.trackops-timetable .trackops-loco-deps { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--trackops-text); font-variant-numeric: tabular-nums; }
+.trackops-timetable .trackops-loco-from { color: var(--trackops-muted); }
 
 /* ---------- modal: the overlay is its own .trackops-timetable root (it's appended to <body>) ---------- */
 /* Generous breathing room around the modal so it doesn't feel jammed against the window edges. */
@@ -362,42 +407,55 @@
   .trackops-timetable .trackops-cal-wrap { grid-template-columns: minmax(0, 1fr); }
   .trackops-timetable .trackops-cal-wrap .trackops-side-stack { position: static; max-width: 560px; }
 }
+/* One column: the timetable, then events, good to know and the roster, with the Book button held at the bottom of
+   the screen. Main and sidebar dissolve so their sections can be put in that order. */
 @container trackops (max-width: 960px) {
-  .trackops-timetable .trackops-f-body { grid-template-columns: minmax(0, 1fr); }
-  .trackops-timetable .trackops-f-side { position: static; }
+  .trackops-timetable .trackops-f-body { display: flex; flex-direction: column; align-items: stretch; gap: 36px; padding-bottom: 0; }
+  .trackops-timetable .trackops-f-body.trackops-solo, .trackops-timetable .trackops-f-body:has(> .trackops-skel) { padding-bottom: 30px; }
+  .trackops-timetable .trackops-f-main, .trackops-timetable .trackops-f-side { display: contents; }
+  .trackops-timetable .trackops-f-body .trackops-f-sec { order: 3; }
+  .trackops-timetable .trackops-f-body .trackops-f-ttsec { order: 1; }
+  .trackops-timetable .trackops-f-body .trackops-f-evsec { order: 2; }
+  .trackops-timetable .trackops-f-body .trackops-f-rostersec { order: 4; }
+  .trackops-timetable .trackops-f-book { order: 5; position: sticky; bottom: 0; z-index: 4; margin: -6px -40px 0; padding: 12px 16px; background: var(--trackops-surface); box-shadow: 0 -1px 0 var(--trackops-line); }
+  .trackops-timetable .trackops-dir.trackops-wide .trackops-f-go { display: block; }
+  .trackops-timetable .trackops-dir.trackops-wide .trackops-f-way h3 { max-width: calc(100% - 54px); }
 }
 @container trackops (max-width: 640px) {
   .trackops-timetable .trackops-full { border-radius: 0; box-shadow: none; }
   .trackops-timetable.trackops-modal-bg .trackops-full { border-radius: 18px 18px 0 0; min-height: 100%; }
-  .trackops-timetable .trackops-f-head { grid-template-columns: 1fr; padding: 16px 16px 20px; gap: 10px; }
-  .trackops-timetable .trackops-f-title { text-align: left; }
+  .trackops-timetable .trackops-f-head { grid-template-columns: 1fr; padding: 14px 16px 22px; gap: 14px; }
   .trackops-timetable .trackops-f-title h2 { font-size: 26px; }
-  .trackops-timetable .trackops-f-body { padding: 28px 14px 24px; gap: 26px; }
-  .trackops-timetable .trackops-f-main, .trackops-timetable .trackops-f-side { display: contents; }
-  .trackops-timetable .trackops-f-side > .trackops-f-evsec { order: -1; }
+  .trackops-timetable .trackops-f-body { padding: 28px 14px 0; gap: 32px; }
+  .trackops-timetable .trackops-f-body.trackops-solo, .trackops-timetable .trackops-f-body:has(> .trackops-skel) { padding-bottom: 24px; }
+  .trackops-timetable .trackops-f-title p { font-size: 19px; }
   .trackops-timetable .trackops-f-ev p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev > div { padding: 14px 16px 16px; }
   .trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev b { font-size: 19px; }
   .trackops-timetable .trackops-f-evs.trackops-wide .trackops-f-ev p { display: block; }
-  .trackops-timetable table.trackops-tt { font-size: 14px; }
-  .trackops-timetable table.trackops-tt th, .trackops-timetable table.trackops-tt td { padding: 8px 9px; }
-  /* One frozen block: station name plus a slim muted arr/dep marker, shown only where a station has both or it's an
-     arrival. Plain "Dep" rows leave the marker blank. */
-  /* Names wrap between words, so the column is as wide as the longest word (Kidderminster fits whole). The cap only
-     bites on an absurdly long single word, which then breaks rather than spilling under the times. */
-  .trackops-timetable table.trackops-tt .trackops-tt-station { min-width: 0; max-width: 160px; white-space: normal; overflow-wrap: break-word; font-size: 13px; padding-right: 4px; }
-  .trackops-timetable table.trackops-tt .trackops-tt-kind { width: 30px; min-width: 30px; max-width: 30px; padding: 8px 6px 8px 0;
-    font-size: 12px; font-weight: 500; color: var(--trackops-muted); text-transform: lowercase; text-align: right; }
-  /* The marker is smaller than the times, so sit both on one baseline rather than centring each. */
-  .trackops-timetable table.trackops-tt tbody .trackops-tt-kind, .trackops-timetable table.trackops-tt tbody .trackops-tt-time { vertical-align: baseline; }
-  .trackops-timetable table.trackops-tt .trackops-tt-kind-plain { font-size: 0; }
-  .trackops-timetable table.trackops-tt .trackops-tt-time { width: auto; scroll-snap-align: start; }
-  /* Scroller: no scrollbar, snaps a whole train at a time (padding = frozen width so times stop clear of it). */
-  .trackops-timetable .trackops-scroll { scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: var(--trackops-frozen, 134px); overscroll-behavior-x: contain; }
-  .trackops-timetable .trackops-scroll::-webkit-scrollbar { display: none; }
-  .trackops-timetable table.trackops-tt .trackops-tt-fill { display: none; }
-  /* "Depart"/"Arrive" shrink to "Dep"/"Arr" so another column fits on a phone. */
-  .trackops-timetable table.trackops-tt .trackops-long { display: none; }
+  .trackops-timetable .trackops-f-book { margin: auto -14px 0; }
+  /* The modal fills the screen; the body takes what's left so the Book bar ends at the very bottom. */
+  .trackops-timetable.trackops-modal-bg .trackops-full { display: flex; flex-direction: column; }
+  .trackops-timetable.trackops-modal-bg .trackops-f-body { flex: 1; }
+  /* Phone tables run to the screen edges; the station column keeps the page's edge padding. */
+  .trackops-timetable .trackops-full { --trackops-sw: 128px; --trackops-tw: 56px; }
+  .trackops-timetable table.trackops-tt.trackops-ad { --trackops-sw: 150px; }
+  .trackops-timetable .trackops-tt-wrap { margin: 0 -14px; }
+  .trackops-timetable table.trackops-tt .trackops-tt-station { padding-left: 14px; font-size: 14px; }
+  .trackops-timetable table.trackops-tt.trackops-ad .trackops-tt-station { padding-right: 34px; }
+  .trackops-timetable table.trackops-tt tbody .trackops-tt-station, .trackops-timetable table.trackops-tt td { height: 36px; }
+  .trackops-timetable table.trackops-tt td { font-size: 15px; }
+  .trackops-timetable .trackops-f-way h3 { font-size: 20px; }
+  .trackops-timetable .trackops-dirs { gap: 32px; }
+  .trackops-timetable .trackops-tt-key { font-size: 12.5px; }
+  /* Events beside a timetable: a row of cards to swipe through. */
+  .trackops-timetable .trackops-f-evs:not(.trackops-wide) { flex-direction: row; overflow-x: auto; margin: 0 -14px; padding: 0 14px 4px; scroll-snap-type: x mandatory; scroll-padding: 0 14px; scrollbar-width: none; }
+  .trackops-timetable .trackops-f-evs:not(.trackops-wide)::-webkit-scrollbar { display: none; }
+  .trackops-timetable .trackops-f-evs:not(.trackops-wide) .trackops-f-ev { flex: 0 0 76%; scroll-snap-align: start; display: flex; flex-direction: column; }
+  .trackops-timetable .trackops-f-evs.trackops-one .trackops-f-ev { flex-basis: 100%; }
+  .trackops-timetable .trackops-f-evs:not(.trackops-wide) .trackops-f-ev > div { flex: 1; display: flex; flex-direction: column; }
+  .trackops-timetable .trackops-f-evs:not(.trackops-wide) .trackops-ev-actions { margin-top: auto; padding-top: 10px; }
+  .trackops-timetable .trackops-loco-img { width: 104px; }
 }
 
 /* ---------- plugin additions ---------- */

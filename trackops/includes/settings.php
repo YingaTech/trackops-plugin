@@ -30,6 +30,7 @@ function trackops_settings(): array
         'tt_good_to_know' => true,
         'tt_loco_roster' => true,
         'tt_train_locos' => true,
+        'tt_arrive_depart' => true,
     ], is_array($saved) ? $saved : []);
 }
 
@@ -44,6 +45,7 @@ const TRACKOPS_TIMETABLE_PARTS = [
     'tt_good_to_know' => ['good_to_know', 'Good to know', 'Notes for the day, written on its timetables and events in TrackOps.'],
     'tt_loco_roster' => ['loco_roster', 'Loco roster', 'The locos running that day and the trains each one hauls.'],
     'tt_train_locos' => ['train_locos', 'Locos in train headings', 'Each train’s loco, small under the train at the top of the timetable.'],
+    'tt_arrive_depart' => ['arrive_depart', 'Arrival and departure times', 'Where a train waits at a station, a row for when it arrives and one for when it leaves. Off, those stations show only the departure.'],
 ];
 
 /** A site path like "plan/events": lowercase slug segments, no leading or trailing slash. */
@@ -252,7 +254,7 @@ function trackops_settings_page(): void
         </form>
         <h2>Usage</h2>
         <p>Add <code>[trackops_timetable]</code> to any page. It spans the full page width; use <code>[trackops_timetable width="content"]</code> to keep it inside the page's column.</p>
-        <p>Each part under Timetable can be switched on or off for one timetable, whatever the setting above: <code>fares</code>, <code>opening_times</code>, <code>good_to_know</code>, <code>loco_roster</code> and <code>train_locos</code>, each <code>yes</code> or <code>no</code>. For example <code>[trackops_timetable loco_roster="no"]</code>.</p>
+        <p>Each part under Timetable can be switched on or off for one timetable, whatever the setting above: <code>fares</code>, <code>opening_times</code>, <code>good_to_know</code>, <code>loco_roster</code>, <code>train_locos</code> and <code>arrive_depart</code>, each <code>yes</code> or <code>no</code>. For example <code>[trackops_timetable loco_roster="no"]</code>.</p>
         <p>Events are listed at <a href="<?php echo esc_url(home_url('/' . $s['events_path'] . '/')); ?>"><?php echo esc_html(home_url('/' . $s['events_path'] . '/')); ?></a>.</p>
     </div>
     <?php

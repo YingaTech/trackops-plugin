@@ -3,8 +3,8 @@
  * Reads the TrackOps public API straight from the browser. No build step and no dependencies.
  *
  * Mount: <div class="trackops-timetable" data-trackops-timetable data-api="…/v1" data-railway="4" data-book="…">
- * Parts switch on and off with data-fares, data-opening-times, data-good-to-know, data-loco-roster and
- * data-train-locos ("1" or "0"; opening times default off, the rest on).
+ * Parts switch on and off with data-fares, data-opening-times, data-good-to-know, data-loco-roster,
+ * data-train-locos and data-arrive-depart ("1" or "0"; opening times default off, the rest on).
  */
 (function () {
   'use strict';
@@ -34,6 +34,18 @@
   const lum = c => { const [r, g, b] = c.map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   // Readable text on an event colour: white unless the colour is too pale for it, e.g. amber.
   const ink = hex => isHex6(hex) && lum(rgb(hex)) > 0.4 ? '#1f1f1f' : '#fff';
+  // The day's header always has white text: a colour too pale for it is deepened just enough. Big titles need 3:1,
+  // smaller button text 4.5:1. Colours that aren't plain #rrggbb keep the dark-or-white rule above.
+  function deepen(hex, need) {
+    if (!isHex6(hex)) return hex;
+    const c = rgb(hex);
+    for (let s = 100; s > 20; s -= 2) {
+      const x = c.map(v => v * s / 100);
+      if (1.05 / (lum(x) + 0.05) >= need) return '#' + x.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    }
+    return '#333333';
+  }
+  const deepInk = hex => isHex6(hex) ? '#fff' : ink(hex);
   // Pill text is the timetable colour mixed with black (see .trackops-tt-pill). 70% colour suits most; pale ones
   // (yellow, amber) need more black to reach 4.5:1 on the pill's own tint, so this finds the share that does.
   function pillTone(hex) {
@@ -64,8 +76,8 @@
     return res.json();
   }
 
-  // Timing point types collapse to the two rows a public timetable shows.
-  const kindOf = t => (t === 'ARRIVE' || t === 'SET_DOWN_ONLY') ? 'ARRIVE' : 'DEPART';
+  // Timing point types collapse to what a public timetable shows: arrive, depart, or passing through.
+  const kindOf = t => t === 'PASS' ? 'PASS' : (t === 'ARRIVE' || t === 'SET_DOWN_ONLY') ? 'ARRIVE' : 'DEPART';
 
   /* ---------- one widget instance ---------- */
   function mount(root) {
@@ -79,6 +91,7 @@
       notes: root.dataset.goodToKnow !== '0',
       roster: root.dataset.locoRoster !== '0',
       trainLocos: root.dataset.trainLocos !== '0',
+      arrDep: root.dataset.arriveDepart !== '0',
     };
     // Event-only days on the phone: a ring in the event's colour (default) or a full circle of it.
     const ring = root.dataset.eventDays !== 'fill';
@@ -345,52 +358,57 @@
       return order;
     }
 
-    function dirTable(trains, dir, color, ttNames, S) {
-      const list = trains.filter(t => t.dir === dir).sort((a, b) => a.dep.localeCompare(b.dep));
-      if (!list.length) return '';
-      const order = dir === 'UP' ? S : [...S].reverse();
-      const pos = st => order.indexOf(st);
-      // Per train: first/last call position, and time per station+type.
-      const tr = list.map(t => {
-        const calls = {};
-        t.times.forEach(([st, type, time]) => calls[st + '|' + type] = time);
-        const ps = t.times.map(x => pos(x[0]));
-        return { t, calls, first: Math.min(...ps), last: Math.max(...ps) };
-      });
-      // Stripes go by station, not by row, so a station's Arrive and Depart rows share one band.
-      const rows = [];
-      let band = 0;
-      order.forEach((st, p) => {
-        const types = new Set(list.flatMap(t => t.times.filter(x => x[0] === st).map(x => x[1])));
-        if (!types.size) return;
-        const kinds = types.has('ARRIVE') && types.has('DEPART') ? ['ARRIVE', 'DEPART'] : [...types];
-        kinds.forEach((k, n) => rows.push({ st, p, k, sub: n > 0, span: kinds.length, odd: band % 2 === 1 }));
-        band++;
-      });
-      const body = rows.map(r => `<tr class="${cx(r.odd ? 'tt-band' : '', r.sub ? 'tt-sub' : '')}">
-          ${r.sub ? '' : `<th class="${cx('tt-station')}" scope="row" rowspan="${r.span}">${esc(r.st)}</th>`}
-          <th class="${cx('tt-kind', r.span > 1 || r.k === 'ARRIVE' ? '' : 'tt-kind-plain')}" scope="row">${r.k === 'ARRIVE' ? `Arr<span class="${cx('long')}">ive</span>` : `Dep<span class="${cx('long')}">art</span>`}</th>
-          ${tr.map(x => {
-            const v = x.calls[r.st + '|' + r.k];
-            if (v) return `<td class="${cx('tt-time')}">${esc(v)}</td>`;
-            const stops = x.t.times.some(y => y[0] === r.st);
-            if (!stops && r.p > x.first && r.p < x.last) return `<td class="${cx('tt-time pass')}">pass</td>`;
-            return `<td class="${cx('tt-time')}"></td>`;
-          }).join('')}<td class="${cx('tt-fill')}"></td></tr>`).join('');
-      // Only show per-train names when they add something beyond the timetable's name (shown or own).
-      const note = t => t.name && !ttNames.some(n => n.toLowerCase().startsWith(t.name.toLowerCase())) ? t.name : '';
-      // And the train's loco(s), small underneath, unless switched off.
-      const locos = t => show.trainLocos ? t.locos.join(' & ') : '';
-      const th = t => `${note(t) ? `<span class="${cx('tt-train')}">${esc(note(t))}</span>` : ''}${locos(t) ? `<span class="${cx('tt-loco')}">${esc(locos(t))}</span>` : ''}`;
-      const head = tr.some(x => th(x.t)) ? `<thead><tr><td class="${cx('tt-station')}"></td><td class="${cx('tt-kind')}"></td>${tr.map(x => `<th scope="col">${th(x.t)}</th>`).join('')}<td class="${cx('tt-fill')}"></td></tr></thead>` : '';
-      // Label from where these trains actually start and go (furthest call), not the line ends.
-      const calls = list.flatMap(t => t.times.map(x => pos(x[0])));
-      const label = `Starting at ${esc(order[Math.min(...calls)])}, ${esc(list[0].dirLabel.toLowerCase())} to ${esc(order[Math.max(...calls)])}`;
-      // Train columns are sized as if there are at least 3, so quiet days line up with busy ones.
-      // The label is the table's caption for screen readers; the visible copy sits outside the scroller so it stays
-      // centred and still while the trains scroll. The scroller is a labelled region so a keyboard can scroll it.
+    // One table per direction: every train of the day is a column, in departure order, whichever timetable it's
+    // from, with the stations down the side. With more than one timetable, each train's run is tinted in its
+    // timetable's colour and the timetables' names head their columns. `seen` collects what the key needs to explain.
+    function dirTable(list, S, many, seen) {
+      list = [...list].sort((x, y) => x.times[0][2].localeCompare(y.times[0][2]));
+      const fwd = list[0].b >= list[0].a;
+      const used = [...new Set(list.flatMap(t => t.times.map(x => S.indexOf(x[0]))))].sort((p, q) => fwd ? p - q : q - p).map(n => S[n]);
+      const at = (t, st) => t.times.filter(x => x[0] === st);
+      const arrOf = (t, st) => at(t, st).find(x => x[1] === 'ARRIVE'), depOf = (t, st) => at(t, st).find(x => x[1] === 'DEPART');
+      const first = t => t.times[0][0], last = t => t.times[t.times.length - 1][0];
+      // With arrivals shown, a station where a train waits gets an arr row and a dep row; elsewhere one row.
+      const waits = st => list.some(t => st !== first(t) && st !== last(t) && arrOf(t, st) && depOf(t, st) && arrOf(t, st)[2] !== depOf(t, st)[2]);
+      const rows = used.flatMap(st => show.arrDep && waits(st) ? [{ st, k: 'arr' }, { st, k: 'dep' }] : [{ st, k: 'one' }]);
+      if (rows.some(r => r.k === 'arr')) seen.arr = true;
+      // The rows a train runs over: from where it leaves to where it arrives.
+      const span = t => [rows.findIndex(r => r.st === first(t) && r.k !== 'arr'), rows.findLastIndex(r => r.st === last(t) && r.k !== 'dep')];
+      const spans = list.map(span);
+      const cell = (t, r, n, [s0, s1]) => {
+        if (n < s0 || n > s1) return `<td class="${cx('off')}"></td>`;
+        const tint = many ? ` style="--trackops-c:${t.tt.color}"` : '';
+        const edge = [n === s0 ? 'top' : '', n === s1 ? 'bot' : ''];
+        const x = at(t, r.st), arr = arrOf(t, r.st), dep = depOf(t, r.st);
+        if (!x.length || x.every(y => y[1] === 'PASS')) {
+          if (r.k !== 'arr') seen.pass = true;
+          return `<td class="${cx('pass', ...edge)}"${tint}>${r.k === 'arr' ? '' : 'pass'}</td>`;
+        }
+        if (r.k === 'arr') return `<td class="${cx(...edge)}"${tint}>${arr ? esc(arr[2]) : ''}</td>`;
+        if (r.k === 'dep') return `<td class="${cx(...edge)}"${tint}>${dep ? esc(dep[2]) : arr ? '' : esc(x[0][2])}</td>`;
+        // A train's last stop shows when it arrives, marked "a".
+        const ends = !dep && r.st === last(t);
+        return `<td class="${cx(ends ? 'a' : '', ...edge)}"${tint}>${esc((dep || arr || x[0])[2])}</td>`;
+      };
+      // Consecutive trains from the same timetable share one name over their columns.
+      const runs = [];
+      list.forEach(t => { const r = runs[runs.length - 1]; if (r && r.tt === t.tt) r.n++; else runs.push({ tt: t.tt, n: 1 }); });
+      // A train's own name only when it says more than its timetable's (DMU, Steam, a loco number).
+      const label = t => t.name && ![t.tt.name, t.tt.ownName].some(n => n.toLowerCase().startsWith(t.name.toLowerCase().replace(/s$/i, ''))) ? t.name : '';
+      // Each train's loco(s) by number where there is one ("No. 1"), unless switched off.
+      const short = l => (l.match(/^No\.?\s*\d+\w*/i) || l.match(/^\d[\w-]*/) || [l])[0];
+      const locos = show.trainLocos && list.some(t => t.locos.length);
+      const from = used[0], to = used[used.length - 1];
       const id = `trackops-dir-${++dirSeq}`;
-      return `<div><div class="${cx('f-dir')}" id="${id}" aria-hidden="true">${label}</div><div class="${cx('tt-wrap')}" style="--trackops-ink:${ink(color)}">${nudge(-1)}<div class="${cx('scroll')}" role="region" aria-labelledby="${id}" tabindex="0"><table class="${cx('tt')}" style="--trackops-c:${color};--trackops-tw:${(76 / Math.max(tr.length, 3)).toFixed(2)}%"><caption class="${cx('sr-only')}">${label}</caption>${head}<tbody>${body}</tbody></table></div>${nudge(1)}</div></div>`;
+      const blank = `<th class="${cx('tt-station')}"></th>`;
+      const head = `${many ? `<tr class="${cx('nm')}">${blank}${runs.map(r => `<th scope="colgroup" colspan="${r.n}" class="${cx(r.n === 1 ? 'one' : '')}" style="--trackops-c:${r.tt.color}"><span>${esc(r.tt.name)}</span></th>`).join('')}</tr>` : ''}
+        ${list.some(label) ? `<tr class="${cx('tn')}">${blank}${list.map(t => `<th scope="col">${esc(label(t))}</th>`).join('')}</tr>` : ''}
+        ${locos ? `<tr class="${cx('lo')}">${blank}${list.map(t => `<th scope="col">${t.locos.map(l => esc(short(l))).join('<br>')}</th>`).join('')}</tr>` : ''}`;
+      const body = rows.map((r, n) => `<tr class="${cx(r.k === 'dep' ? 'pair' : '')}"><th class="${cx('tt-station')}" scope="row">${r.k === 'dep' ? `<span class="${cx('sr-only')}">${esc(r.st)}</span>` : esc(r.st)}${r.k === 'one' ? '' : `<small>${r.k}</small>`}</th>${list.map((t, c) => cell(t, r, n, spans[c])).join('')}</tr>`).join('');
+      // The route is the heading; on phones a long arrow after it shows the trains carry on sideways (and taps along).
+      // The scroller is a labelled region so a keyboard can scroll it.
+      return `<div class="${cx('dir')}"><div class="${cx('f-way')}"><h3 id="${id}">${esc(from)} <i>to</i> ${esc(to)}</h3><button type="button" class="${cx('f-go')}" data-go aria-label="Later trains"></button></div>
+        <div class="${cx('tt-wrap')}">${nudge(-1)}<div class="${cx('scroll')}" role="region" aria-labelledby="${id}" tabindex="0"><table class="${cx('tt', many ? '' : 'solo', rows.some(r => r.k === 'arr') ? 'ad' : '')}"><thead>${head}</thead><tbody>${body}</tbody></table></div>${nudge(1)}</div></div>`;
     }
 
     // Arrow buttons over the edge fades; each shows only while there's more to see that way. Out of the tab order:
@@ -442,48 +460,62 @@
       return groups.map(g => `<section class="${cx('f-sec')}"><h3>${esc(g.title)}</h3><div class="${cx('notes')}">${g.texts.map(paras).join('')}</div></section>`).join('');
     }
 
+    // The timetable that colours the day's header and names it: the day's one main timetable (not tied to an event),
+    // else its only timetable. With several, the header keeps the railway's own colour.
+    const leadOf = tts => { const main = tts.filter(t => !t.event); return main.length === 1 ? main[0] : tts.length === 1 ? tts[0] : null; };
+
     function fullDay(date) {
       const i = info(date);
       const loaded = state.days[date];
       const failed = state.dayErrors[date];
-      const sub = i ? [...i.base.map(t => t.name), ...(i.base.length ? [] : i.events.map(e => e.name))].join(' + ') : 'No trains running';
-      const head = `<header class="${cx('f-head pelmet')}"${i ? ` style="--trackops-c:${i.color};--trackops-ink:${ink(i.color)}"` : ''}>
+      const indexed = state.byDate[date]?.timetables || [];
+      const day = (loaded || []).filter(t => t.trains.length);
+      // Until the day loads, the calendar's own list of its timetables decides the header, so it doesn't change colour.
+      const lead = loaded ? leadOf(day) : leadOf(indexed.filter(t => t.trains !== 0).map(t => ({ name: t.event?.name?.trim() || t.name, color: t.color, event: t.event })));
+      const hc = colour(lead?.color) || (i && !indexed.length ? colour(i.events[0]?.color) : '');
+      const sub = lead ? lead.name : !i ? 'No trains running' : !indexed.length ? i.events.map(e => e.name).join(' + ') : '';
+      const vars = hc ? ` style="--trackops-hd:${deepen(hc, 3)};--trackops-bk:${deepen(hc, 4.5)};--trackops-bk-ink:${deepInk(hc)}"` : '';
+      const head = `<header class="${cx('f-head pelmet')}"${hc ? ` style="--trackops-c:${deepen(hc, 3)};--trackops-ink:${deepInk(hc)}"` : ''}>
           <button type="button" class="${cx('back')}" data-close>✕ Close</button>
-          <div class="${cx('f-title')}"><h2 id="trackops-modal-title">${dateTitle(date)}</h2><p>${esc(sub)}</p></div></header>`;
+          <div class="${cx('f-title')}"><h2 id="trackops-modal-title">${dateTitle(date)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div></header>`;
 
       if (!loaded) {
         const body = failed
           ? `<div class="${cx('f-body solo')}"><div class="${cx('f-main')}"><div class="${cx('f-none')}">Sorry, this day’s timetable couldn’t be loaded. Please try again later.</div></div></div>`
           : `<div class="${cx('f-body')}">${DAY_SKELETON}</div>`;
-        return `<article class="${cx('full')}">${head}${body}</article>`;
+        return `<article class="${cx('full')}"${vars}>${head}${body}</article>`;
       }
 
       // Only timetables with public trains get a table. One without trains could mean many things (facilities-only
       // day, times still to come, ...) and the API doesn't say which, so we never guess: we show the railway's own
       // description of it if there is one, then what's open and good to know; with none of those, only that there are
       // no times to show.
-      const day = loaded.filter(t => t.trains.length);
       if (!day.length && !i?.events.length) {
         const descs = loaded.filter(t => t.description).map(t => `<section class="${cx('f-sec')}" style="--trackops-c:${t.color}">
             <h3><i></i>${esc(t.name)}</h3><p class="${cx('tt-desc')}">${esc(t.description)}</p></section>`).join('');
         const extra = descs + (show.open ? openSection(state.stations) : '') + notesSection(date);
         const body = !loaded.length ? `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`
           : extra || `<div class="${cx('f-none')}">There are no train times to show for this date.</div>`;
-        return `<article class="${cx('full')}">${head}<div class="${cx('f-body solo', loaded.length ? 'quiet' : '')}"><div class="${cx('f-main')}">${body}</div></div></article>`;
+        return `<article class="${cx('full')}"${vars}>${head}<div class="${cx('f-body solo', loaded.length ? 'quiet' : '')}"><div class="${cx('f-main')}">${body}</div></div></article>`;
       }
       const noTimetable = i && !day.length;
       const S = stationOrder(day.flatMap(t => t.trains));
-      const events = i?.events.length ? `<section class="${cx('f-sec f-evsec')}"><h3>Special events</h3><div class="${cx('f-evs', noTimetable ? 'wide' : '')}">${i.events.map(e => `
+      const events = i?.events.length ? `<section class="${cx('f-sec f-evsec')}"><h3>Special events</h3><div class="${cx('f-evs', noTimetable ? 'wide' : i.events.length === 1 ? 'one' : '')}">${i.events.map(e => `
           <div class="${cx('f-ev')}" style="--trackops-c:${colour(e.color) || PRIMARY}">${evImg(e, noTimetable)}<div>
             ${e.tag ? `<span class="${cx('tag')}">${esc(e.tag)}</span>` : ''}<b>${esc(e.name)}</b>${e.summary ? `<p>${esc(e.summary)}</p>` : ''}${evActions(e, date)}</div></div>`).join('')}</div></section>` : '';
 
-      const tables = day.map(t => `<section class="${cx('f-sec')}" style="--trackops-c:${t.color}">
-          ${day.length > 1 ? `<h3><i></i>${esc(t.name)}</h3>` : ''}
-          <div class="${cx('f-dirs')}">${dirTable(t.trains, 'UP', t.color, [t.name, t.ownName], S)}${dirTable(t.trains, 'DOWN', t.color, [t.name, t.ownName], S)}</div>
-        </section>`).join('');
+      // Every train of the day, split by the way it runs along the line. A train that calls at one station only has
+      // nowhere to go, so it isn't one.
+      const trains = day.flatMap(t => t.trains.filter(tr => tr.times.length > 1).map(tr => ({ ...tr, tt: t, a: S.indexOf(tr.times[0][0]), b: S.indexOf(tr.times[tr.times.length - 1][0]) })));
+      const dirs = [trains.filter(t => t.b >= t.a), trains.filter(t => t.b < t.a)].filter(l => l.length);
+      const seen = {};
+      const tableHtml = dirs.map(l => dirTable(l, S, day.length > 1, seen)).join('');
+      const key = `${seen.arr ? 'Times are departures unless marked <b>arr</b>' : 'Times are departures'}; <b>a</b> marks where a train ends.${seen.pass ? ' <b>pass</b> means it runs through without stopping.' : ''}`;
+      const tables = `<section class="${cx('f-sec f-ttsec')}"><div class="${cx('dirs')}">${tableHtml}</div><p class="${cx('tt-key')}">${key}</p></section>`;
 
       // Engine roster: each loco with every departure it hauls, grouped by the station it leaves from, stations in
-      // line order: "Kidderminster 10:15 & 14:00", then "Bridgnorth 12:10" on the next line.
+      // line order: "Kidderminster 10:15 & 14:00", then "Bridgnorth 12:10" on the next line. A loco that only leaves
+      // from one station just lists its times.
       const locos = new Map();
       day.forEach(t => t.trains.forEach(tr => tr.locos.forEach(l => {
         if (!locos.has(l)) locos.set(l, new Map());
@@ -492,24 +524,31 @@
       })));
       const photos = new Map();
       day.forEach(t => t.trains.forEach(tr => tr.photos.forEach(([n, src]) => photos.has(n) || photos.set(n, src))));
-      const locoImg = l => photos.has(l) ? `<img src="${esc(photos.get(l))}" alt="" loading="lazy">` : PHOTO_ICON;
+      // Without a photo, the loco's number large, like its cabside numberplate (or a picture icon if it has none).
+      const plate = l => {
+        const no = l.match(/^No\.?\s*(\d+\w*)/i), num = no ? no[1] : (l.match(/^\d[\w-]*/) || [''])[0];
+        return num ? `<span class="${cx('loco-no')}">${no ? '<small>No.</small>' : ''}${esc(num)}</span>` : PHOTO_ICON;
+      };
+      const locoImg = l => photos.has(l) ? `<img src="${esc(photos.get(l))}" alt="" loading="lazy">` : plate(l);
       const lineOrder = st => { const n = S.indexOf(st); return n < 0 ? S.length : n; };
       const andList = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} & ${xs[xs.length - 1]}` : xs[0];
       const departures = from => from.size
         ? [...from].sort((a, b) => lineOrder(a[0]) - lineOrder(b[0]))
-          .map(([st, ts]) => `<span><span class="${cx('loco-from')}">${esc(st)}</span> ${esc(andList([...ts].sort()))}</span>`).join('')
+          .map(([st, ts]) => `<span>${from.size > 1 ? `<span class="${cx('loco-from')}">${esc(st)}</span> ` : ''}${esc(andList([...ts].sort()))}</span>`).join('')
         : '<span>Running today</span>';
-      const roster = !show.roster ? '' : locos.size ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><div class="${cx('roster')}">${[...locos].map(([l, from]) =>
+      const roster = !show.roster ? '' : locos.size ? `<section class="${cx('f-sec f-rostersec')}"><h3>Loco roster</h3><div class="${cx('roster')}">${[...locos].map(([l, from]) =>
           `<div class="${cx('loco')}"><span class="${cx('loco-img')}">${locoImg(l)}</span><div><b>${esc(l)}</b><span class="${cx('loco-deps')}">${departures(from)}</span></div></div>`
         ).join('')}</div></section>`
-        : (day.length ? `<section class="${cx('f-sec')}"><h3>Loco Roster</h3><p class="${cx('p-none')}">The loco roster for this date hasn't been released yet.</p></section>` : '');
+        : (day.length ? `<section class="${cx('f-sec f-rostersec')}"><h3>Loco roster</h3><p class="${cx('p-none')}">The loco roster for this date hasn't been released yet.</p></section>` : '');
 
       const book = bookLink(date);
-      // With nothing for the sidebar (no booking link, parts switched off), the timetables take the full width.
-      const side = `${book && day.length ? `<a class="${cx('btn solid')}" href="${esc(book)}">Book tickets for ${fmt(date, { day: 'numeric', month: 'short' })}</a>` : ''}${events}${day.length && show.open ? openSection(S) : ''}${roster}${notesSection(date)}`;
-      return `<article class="${cx('full')}">${head}
+      // Desktop: the timetable and roster on the left; booking, good to know and events beside them. Narrower, it's
+      // one column in reading order, with the Book button held at the bottom of the screen (see timetable.css).
+      const bookBar = book && day.length ? `<div class="${cx('f-book')}"><a class="${cx('btn solid')}" href="${esc(book)}">Book tickets for ${fmt(date, { day: 'numeric', month: 'short' })}</a></div>` : '';
+      const side = `${bookBar}${notesSection(date)}${events}${day.length && show.open ? openSection(S) : ''}`;
+      return `<article class="${cx('full')}"${vars}>${head}
         ${noTimetable ? `<div class="${cx('f-body solo')}"><div class="${cx('f-main')}">${events}${notesSection(date)}</div></div>` : `<div class="${cx('f-body', side ? '' : 'solo')}">
-          <div class="${cx('f-main')}">${day.length ? tables : `<div class="${cx('f-none')}">Sorry, there are no trains running on this date.</div>`}</div>
+          <div class="${cx('f-main')}">${tables}${roster}</div>
           ${side ? `<aside class="${cx('f-side')}">${side}</aside>` : ''}
         </div>`}
       </article>`;
@@ -525,7 +564,7 @@
 
     function renderModal() {
       if (!state.full) {
-        if (modalEl) { edges.disconnect(); modalEl.remove(); modalEl = null; document.documentElement.classList.remove('trackops-modal-open'); }
+        if (modalEl) { edges.disconnect(); relayout.disconnect(); modalEl.remove(); modalEl = null; document.documentElement.classList.remove('trackops-modal-open'); }
         return;
       }
       if (!modalEl) {
@@ -539,10 +578,13 @@
         modalEl.setAttribute('aria-labelledby', 'trackops-modal-title');
         modalEl.addEventListener('click', onClick);
         document.body.appendChild(modalEl);
+        relayout.observe(modalEl);
         document.documentElement.classList.add('trackops-modal-open');
       }
       edges.disconnect();
       modalEl.innerHTML = fullDay(state.full);
+      layoutDay(modalEl);
+      document.fonts?.ready.then(() => modalEl && layoutDay(modalEl));
       // Resizes (window, fonts landing, layout switch) change what overflows, so re-measure on each.
       modalEl.querySelectorAll(`.${cx('scroll')}`).forEach(el => { edges.observe(el); edges.observe(el.firstElementChild); });
       modalEl.querySelector('[data-close]')?.focus({ preventScroll: true });
@@ -574,6 +616,12 @@
       else if (ds.full) openFull(ds.full, t);
       else if ('close' in ds) closeFull();
       else if (ds.nudge) nudgeScroll(t.parentElement.querySelector(`.${cx('scroll')}`), Number(ds.nudge));
+      else if ('go' in ds) {
+        // The route's arrow: along to later trains, and once at the end, back to the start.
+        const dir = t.closest(`.${cx('dir')}`), sc = dir.querySelector(`.${cx('scroll')}`);
+        if (dir.classList.contains(cx('atend'))) sc.scrollTo({ left: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        else nudgeScroll(sc, 1);
+      }
     }
 
     root.addEventListener('click', onClick);
@@ -590,8 +638,9 @@
     }).observe(root);
     state.mobile = root.clientWidth <= MOBILE_MAX;
 
-    // Watches the open modal's scrollers.
+    // Watches the open modal's scrollers, and the modal itself for a change of size that re-lays out its tables.
     const edges = new ResizeObserver(es => es.forEach(x => measureEdges(x.target.closest(`.${cx('scroll')}`))));
+    const relayout = new ResizeObserver(() => modalEl && layoutDay(modalEl));
 
     root.dataset.trackopsMounted = '';
     load()
@@ -603,25 +652,53 @@
   // Timetable scroller edges: a fade on the right while more trains are hidden, and one beside the frozen station
   // column once scrolled. Neither shows when every train fits.
   function syncEdges(el) {
-    const wrap = el.parentElement;
+    const wrap = el.parentElement, more = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
     wrap.classList.toggle('trackops-scrolled', el.scrollLeft > 1);
-    wrap.classList.toggle('trackops-more', el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    wrap.classList.toggle('trackops-more', more);
+    // The route's arrow shows while the trains scroll, and turns round once they're at the end.
+    const dir = el.closest('.trackops-dir'), wide = el.scrollWidth > el.clientWidth + 1;
+    if (!dir) return;
+    dir.classList.toggle('trackops-wide', wide);
+    dir.classList.toggle('trackops-atend', wide && !more);
+    dir.querySelector('[data-go]')?.setAttribute('aria-label', wide && !more ? 'Earlier trains' : 'Later trains');
   }
-  // Frozen column widths (Arrive/Depart sticks just right of the station names, however wide they are) and the
-  // scrollbar's height, so the fades stop above it. Only a scroller that overflows is a tab stop.
+  // The frozen station column's width and the scrollbar's height, so the fades and buttons stay clear of them.
+  // Only a scroller that overflows is a tab stop.
   function measureEdges(el) {
     if (!el?.isConnected) return;
     const wrap = el.parentElement;
-    const st = el.querySelector('tbody .trackops-tt-station'), kind = el.querySelector('tbody .trackops-tt-kind');
-    if (st && kind) {
-      wrap.style.setProperty('--trackops-st', st.offsetWidth + 'px');
-      wrap.style.setProperty('--trackops-frozen', st.offsetWidth + kind.offsetWidth + 'px');
-    }
+    const st = el.querySelector('tbody .trackops-tt-station');
+    if (st) wrap.style.setProperty('--trackops-frozen', st.offsetWidth + 'px');
     wrap.style.setProperty('--trackops-sb', el.offsetHeight - el.clientHeight + 'px');
     el.tabIndex = el.scrollWidth > el.clientWidth + 1 ? 0 : -1;
     syncEdges(el);
   }
   document.addEventListener('scroll', e => e.target.classList?.contains('trackops-scroll') && syncEdges(e.target), true);
+
+  // Fits a day's tables to the room they have. Desktop: two directions that each fit in half the width sit side by
+  // side. Anywhere: a table whose trains all fit spreads them evenly across the width (on desktop at most 120px a
+  // train, so a quiet day isn't a few huge columns) rather than huddling to the left.
+  function layoutDay(box) {
+    const body = box.querySelector('.trackops-f-body');
+    if (!body) return;
+    const desk = getComputedStyle(body).display === 'grid';
+    box.querySelectorAll('.trackops-dirs').forEach(ds => {
+      const tables = [...ds.querySelectorAll('table.trackops-tt')];
+      ds.classList.remove('trackops-pair');
+      tables.forEach(tb => { tb.style.width = ''; tb.style.removeProperty('--trackops-cw'); tb.closest('.trackops-dir').classList.remove('trackops-fit'); });
+      // Side by side, the station column is 30px narrower (see .trackops-pair in timetable.css).
+      if (desk && tables.length === 2) ds.classList.toggle('trackops-pair', tables.every(tb => tb.offsetWidth - 30 <= (ds.clientWidth - 40) / 2));
+      tables.forEach(tb => {
+        const sc = tb.parentElement;
+        if (sc.scrollWidth > sc.clientWidth + 1) return;
+        const stn = tb.querySelector('tbody .trackops-tt-station').offsetWidth, n = tb.tBodies[0].rows[0].cells.length - 1;
+        const cw = Math.min(Math.floor((sc.clientWidth - stn) / n), desk ? 120 : Infinity);
+        tb.style.setProperty('--trackops-cw', cw + 'px');
+        tb.style.width = stn + n * cw + 'px';
+        tb.closest('.trackops-dir').classList.add('trackops-fit');
+      });
+    });
+  }
 
   // Scroll most of a screen of trains, keeping one in view for context.
   function nudgeScroll(el, dir) {
