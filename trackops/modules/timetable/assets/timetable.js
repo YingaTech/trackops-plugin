@@ -3,8 +3,8 @@
  * Reads the TrackOps public API straight from the browser. No build step and no dependencies.
  *
  * Mount: <div class="trackops-timetable" data-trackops-timetable data-api="…/v1" data-railway="4" data-book="…">
- * Parts switch on and off with data-fares, data-opening-times, data-good-to-know, data-loco-roster,
- * data-train-locos and data-arrive-depart ("1" or "0"; opening times default off, the rest on).
+ * Parts switch on and off with data-fares, data-good-to-know, data-loco-roster, data-train-locos and
+ * data-arrive-depart ("1" or "0", default on).
  */
 (function () {
   'use strict';
@@ -87,7 +87,8 @@
     const eventsUrl = root.dataset.events || '';
     const show = {
       fares: root.dataset.fares !== '0',
-      open: root.dataset.openingTimes === '1',
+      // Opening times stay off until TrackOps can hold them; openSection() only has sample hours.
+      open: false,
       notes: root.dataset.goodToKnow !== '0',
       roster: root.dataset.locoRoster !== '0',
       trainLocos: root.dataset.trainLocos !== '0',

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TrackOps
  * Description:       Embeds TrackOps features on a railway's own WordPress site.
- * Version:           0.2.9
+ * Version:           2026.12.13
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            YingaTech
@@ -11,7 +11,8 @@
 
 defined('ABSPATH') || exit;
 
-define('TRACKOPS_VERSION', '0.2.9');
+// Date versions: the release day as YYYY.MM.DD, with .2, .3 ... for later releases the same day.
+define('TRACKOPS_VERSION', '2026.12.13');
 define('TRACKOPS_DIR', plugin_dir_path(__FILE__));
 define('TRACKOPS_URL', plugin_dir_url(__FILE__));
 define('TRACKOPS_DEFAULT_API', 'https://api.trackops.uk/v1');

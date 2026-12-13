@@ -26,7 +26,6 @@ function trackops_settings(): array
         'heading_upper' => false,
         'event_days' => 'ring',
         'tt_fares' => true,
-        'tt_opening_times' => false,
         'tt_good_to_know' => true,
         'tt_loco_roster' => true,
         'tt_train_locos' => true,
@@ -37,11 +36,9 @@ function trackops_settings(): array
 /**
  * The parts of the timetable that can be switched off: setting key => [shortcode attribute, label, help].
  * Each reaches the script as data-{attribute with hyphens}, "1" or "0".
- * Opening times are off by default: TrackOps has nowhere to set them yet, so the section only shows sample hours.
  */
 const TRACKOPS_TIMETABLE_PARTS = [
     'tt_fares' => ['fares', 'Fares', 'The fares card beside the calendar.'],
-    'tt_opening_times' => ['opening_times', 'Opening times', 'Sample hours only for now - opening times can’t be set in TrackOps yet. Leave this off on a live site.'],
     'tt_good_to_know' => ['good_to_know', 'Good to know', 'Notes for the day, written on its timetables and events in TrackOps.'],
     'tt_loco_roster' => ['loco_roster', 'Loco roster', 'The locos running that day and the trains each one hauls.'],
     'tt_train_locos' => ['train_locos', 'Locos in train headings', 'Each train’s loco, small under the train at the top of the timetable.'],
@@ -254,7 +251,7 @@ function trackops_settings_page(): void
         </form>
         <h2>Usage</h2>
         <p>Add <code>[trackops_timetable]</code> to any page. It spans the full page width; use <code>[trackops_timetable width="content"]</code> to keep it inside the page's column.</p>
-        <p>Each part under Timetable can be switched on or off for one timetable, whatever the setting above: <code>fares</code>, <code>opening_times</code>, <code>good_to_know</code>, <code>loco_roster</code>, <code>train_locos</code> and <code>arrive_depart</code>, each <code>yes</code> or <code>no</code>. For example <code>[trackops_timetable loco_roster="no"]</code>.</p>
+        <p>Each part under Timetable can be switched on or off for one timetable, whatever the setting above: <code>fares</code>, <code>good_to_know</code>, <code>loco_roster</code>, <code>train_locos</code> and <code>arrive_depart</code>, each <code>yes</code> or <code>no</code>. For example <code>[trackops_timetable loco_roster="no"]</code>.</p>
         <p>Events are listed at <a href="<?php echo esc_url(home_url('/' . $s['events_path'] . '/')); ?>"><?php echo esc_html(home_url('/' . $s['events_path'] . '/')); ?></a>.</p>
     </div>
     <?php
