@@ -61,6 +61,7 @@ add_action('init', function () {
 /**
  * The loop's entries: upcoming events, soonest first, as the fields bindings read.
  *
+ * @param int $count How many to show, up to 24; 0 shows them all.
  * @param array{q?: string, only?: string[], exclude?: string[]} $filter
  */
 function trackops_events_loop_entries(int $count, bool $each, array $filter = [], ?int &$total = null): array
@@ -74,7 +75,7 @@ function trackops_events_loop_entries(int $count, bool $each, array $filter = []
     $events = trackops_events_matching($events, ['q' => $filter['q'] ?? '', 'from' => '', 'to' => '']);
     $all = trackops_event_entries($events, $each);
     $total = count($all);
-    $entries = array_slice($all, 0, max(1, min(24, $count)));
+    $entries = $count === 0 ? $all : array_slice($all, 0, max(1, min(24, $count)));
 
     return array_map(fn ($entry) => trackops_event_fields(...$entry), $entries);
 }
@@ -113,12 +114,21 @@ function trackops_event_categories(): array
 
 /**
  * The loop's search box: core's Search block markup, so it takes the theme's search styling. A
- * plain GET form back to the same page; "Clear search" drops the words again.
+ * plain GET form back to the same page; "Clear search" drops the words again. The page's other
+ * query args ride along as hidden fields, since a GET form replaces the whole query string (with
+ * plain permalinks, ?page_id= is the page itself). Every search-box loop on a page reads the same
+ * ?q=, so a page wants only one.
  */
 function trackops_events_loop_search(array $attrs, string $q, bool $found): string
 {
     wp_enqueue_style('wp-block-search');
     $id = wp_unique_id('trackops-loop-search-');
+    $keep = '';
+    foreach ($_GET as $name => $value) {
+        if ($name !== 'q' && is_string($value)) {
+            $keep .= sprintf('<input type="hidden" name="%s" value="%s">', esc_attr($name), esc_attr(sanitize_text_field(wp_unslash($value))));
+        }
+    }
     $align = in_array($attrs['align'] ?? '', ['wide', 'full'], true) ? ' align' . $attrs['align'] : '';
     $status = $q === '' ? '' : sprintf(
         '<p class="trackops-events-loop-status" role="status">%s <a href="%s">Clear search</a></p>',
@@ -133,11 +143,12 @@ function trackops_events_loop_search(array $attrs, string $q, bool $found): stri
         . '<div class="wp-block-search__inside-wrapper">'
         . '<input class="wp-block-search__input" id="%2$s" type="search" name="q" value="%3$s" placeholder="Search events" autocomplete="off">'
         . '<button class="wp-block-search__button wp-element-button" type="submit">Search</button>'
-        . '</div></form>%4$s</div>',
+        . '</div>%5$s</form>%4$s</div>',
         esc_attr($align),
         esc_attr($id),
         esc_attr($q),
-        $status
+        $status,
+        $keep
     );
 }
 
@@ -153,11 +164,14 @@ function trackops_render_events_loop(array $attrs, string $content, WP_Block $bl
     } else {
         $q = $searchBox && isset($_GET['q']) ? trim(mb_substr(sanitize_text_field(wp_unslash($_GET['q'])), 0, 100)) : '';
     }
-    // A site search lists each matching event once (at its next date), as the events listing's count does.
-    $entries = trackops_events_loop_entries((int) ($attrs['count'] ?? 3), ! $search && ($attrs['repeat'] ?? 'once') === 'each', [
+    // A site search lists each matching event once (at its next date), as the events listing's count does,
+    // and ignores categories: its "See all" link opens the listing, which doesn't filter by them.
+    // A search-box search shows every match, as nothing else links to the rest.
+    $count = $searchBox && $q !== '' ? 0 : max(1, (int) ($attrs['count'] ?? 3));
+    $entries = trackops_events_loop_entries($count, ! $search && ($attrs['repeat'] ?? 'once') === 'each', [
         'q' => $q,
-        'only' => trackops_category_keys($attrs['categories'] ?? []),
-        'exclude' => trackops_category_keys($attrs['excludeCategories'] ?? []),
+        'only' => $search ? [] : trackops_category_keys($attrs['categories'] ?? []),
+        'exclude' => $search ? [] : trackops_category_keys($attrs['excludeCategories'] ?? []),
     ], $total);
 
     if (! $entries && $search) {
@@ -258,7 +272,7 @@ add_action('rest_api_init', function () {
             'exclude' => ['type' => 'string', 'default' => ''],
         ],
         'callback' => fn (WP_REST_Request $req) => rest_ensure_response([
-            'entries' => trackops_events_loop_entries((int) $req['count'], $req['repeat'] === 'each', [
+            'entries' => trackops_events_loop_entries(max(1, (int) $req['count']), $req['repeat'] === 'each', [
                 'only' => trackops_category_keys($req['only']),
                 'exclude' => trackops_category_keys($req['exclude']),
             ]),
