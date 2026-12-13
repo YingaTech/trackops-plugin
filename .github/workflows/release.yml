@@ -1,56 +1,109 @@
-# On a published release: check the tag matches the plugin's version, lint, then attach trackops.zip and the
-# trackops.json manifest that sites read for updates (see trackops/includes/updates.php). Tag releases with the
-# plugin's date version, e.g. 2026.12.14 or 2026.12.14.2.
+# Every merge to main that touches the plugin is a release: work out the date version, stamp it into
+# trackops.php, lint, then publish a GitHub release (tagged on the merged commit) carrying trackops.zip and the
+# trackops.json manifest that sites read for updates (see trackops/includes/updates.php). Sites pick it up within
+# about 12 hours, so try a change by hand from its branch before merging.
+#
+# The version is only written into the zip. In git, trackops.php says 9999.dev, so a copy deployed by hand from
+# a branch is always "newer" than any release and never updates itself over the top of what's being tried.
 name: Release
 
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths: ['trackops/**']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+# Two quick merges release one after the other, so the second sees the first's tag and takes the next number.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  build:
+  release:
+    # Only main is ever released, even when "Run workflow" is started from another branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ github.event.release.tag_name }}
-      NOTES: ${{ github.event.release.body }}
       REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
 
-      - name: Tag matches the plugin version
+      # A re-run of an old run, or a run queued behind a newer merge, would release a commit that's no longer
+      # main's tip as the newest version. The run for the tip releases everything, so this one stands down.
+      - name: Still main's tip
+        id: tip
         run: |
+          git fetch -q origin main
+          if [ "$(git rev-parse origin/main)" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$GITHUB_SHA is no longer main's tip, so it isn't released."
+          fi
+
+      - name: Version
+        if: steps.tip.outputs.current == 'true'
+        run: |
+          today=$(TZ=Europe/London date +%Y.%m.%d)
+          echo "RELEASED=$(TZ=Europe/London date +%Y-%m-%d)" >> "$GITHUB_ENV"
+          max=0
+          for t in $(git tag -l "$today" "$today.*"); do
+            n=${t#"$today"}; n=${n#.}; n=${n:-1}
+            [ "$n" -gt "$max" ] && max=$n
+          done
+          if [ "$max" -eq 0 ]; then version=$today; else version="$today.$((max + 1))"; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "PREVIOUS=$(git describe --tags --abbrev=0 2>/dev/null || true)" >> "$GITHUB_ENV"
+          echo "Releasing $version"
+
+      - name: Stamp the version
+        if: steps.tip.outputs.current == 'true'
+        run: |
+          sed -i -E "s/^( \* Version: +)[0-9A-Za-z.]+/\1$VERSION/" trackops/trackops.php
+          sed -i -E "s/^define\('TRACKOPS_VERSION', '[^']+'\);/define('TRACKOPS_VERSION', '$VERSION');/" trackops/trackops.php
+          grep -qE "^ \* Version: +$VERSION" trackops/trackops.php
+          grep -qF "define('TRACKOPS_VERSION', '$VERSION');" trackops/trackops.php
           header() { sed -nE "s/^ \* $1: +([^ ]+).*/\1/p" trackops/trackops.php | tr -d '\r'; }
-          constant=$(sed -nE "s/^define\('TRACKOPS_VERSION', '([^']+)'\);.*/\1/p" trackops/trackops.php | tr -d '\r')
-          echo "tag=${TAG#v} header=$(header Version) constant=$constant"
-          [ "${TAG#v}" = "$(header Version)" ] && [ "${TAG#v}" = "$constant" ]
           echo "REQUIRES=$(header 'Requires at least')" >> "$GITHUB_ENV"
           echo "REQUIRES_PHP=$(header 'Requires PHP')" >> "$GITHUB_ENV"
 
       - name: Lint
+        if: steps.tip.outputs.current == 'true'
         run: |
           find trackops -name '*.php' -print0 | xargs -0 -n1 php -l
           find trackops -name '*.js' -print0 | xargs -0 -n1 node --check
 
+      - name: Release notes
+        if: steps.tip.outputs.current == 'true'
+        run: |
+          range=${PREVIOUS:+$PREVIOUS..}HEAD
+          git log --no-merges --format='- %s' "$range" -- trackops | head -50 > notes.md
+          [ -s notes.md ] || echo '- Maintenance release.' > notes.md
+          cat notes.md
+
       - name: Build the zip and manifest
+        if: steps.tip.outputs.current == 'true'
         run: |
           zip -rq trackops.zip trackops -x '*.DS_Store' 'Thumbs.db'
           jq -n \
-            --arg version "${TAG#v}" \
-            --arg download_url "https://github.com/$REPO/releases/download/$TAG/trackops.zip" \
+            --arg version "$VERSION" \
+            --arg download_url "https://github.com/$REPO/releases/download/$VERSION/trackops.zip" \
             --arg url "https://github.com/$REPO" \
             --arg requires "$REQUIRES" \
             --arg requires_php "$REQUIRES_PHP" \
-            --arg released "$(date -u +%Y-%m-%d)" \
-            --arg changelog "$NOTES" \
+            --arg released "$RELEASED" \
+            --rawfile changelog notes.md \
             '{version: $version, download_url: $download_url, url: $url, requires: $requires, requires_php: $requires_php, released: $released, changelog: $changelog}' \
             > trackops.json
           cat trackops.json
 
-      - name: Attach to the release
-        run: gh release upload "$TAG" trackops.zip trackops.json --clobber --repo "$REPO"
+      # One call: the tag, the release and both files appear together, so "latest" never points at a release
+      # whose files are still uploading.
+      - name: Publish
+        if: steps.tip.outputs.current == 'true'
+        run: gh release create "$VERSION" trackops.zip trackops.json --repo "$REPO" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
