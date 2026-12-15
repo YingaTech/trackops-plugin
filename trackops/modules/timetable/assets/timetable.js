@@ -368,11 +368,40 @@
       return order;
     }
 
-    // One table per direction: every train of the day is a column, in departure order, whichever timetable it's
+    // Columns run in time order along every row. Two trains go by the first station they both have a time at, so a
+    // train that starts or ends part-way along the line slots in where it runs, not by when it starts. Short trains
+    // can share no station, so the order is built a column at a time: the earliest-starting train that no other
+    // train left has to go before (if trains overtake each other, no order can keep every row; take the earliest).
+    // At a station where one train ends and the other waits, their arrivals are what compare.
+    function columnOrder(list) {
+      const at = new Map(list.map(t => {
+        const m = new Map();
+        t.times.forEach(([st, k, time]) => { const s = m.get(st) || m.set(st, {}).get(st); s.any ??= time; if (k !== 'PASS') s[k] ??= time; });
+        return [t, m];
+      }));
+      const ahead = (x, y) => {
+        for (const [st, p] of at.get(x)) {
+          const q = at.get(y).get(st);
+          if (!q) continue;
+          const k = p.DEPART && q.DEPART ? 'DEPART' : p.ARRIVE && q.ARRIVE ? 'ARRIVE' : 'any';
+          const a = p[k] ?? p.any, b = q[k] ?? q.any;
+          if (a !== b) return a < b;
+        }
+        return false;
+      };
+      const left = [...list].sort((x, y) => x.times[0][2].localeCompare(y.times[0][2])), out = [];
+      while (left.length) {
+        const i = left.findIndex(t => !left.some(u => u !== t && ahead(u, t)));
+        out.push(...left.splice(Math.max(i, 0), 1));
+      }
+      return out;
+    }
+
+    // One table per direction: every train of the day is a column, in time order along every row (columnOrder), whichever timetable it's
     // from, with the stations down the side. Each train's run is tinted in its timetable's colour; with more than one
     // timetable, the timetables' names head their columns. `seen` collects what the key needs to explain.
     function dirTable(list, S, many, seen) {
-      list = [...list].sort((x, y) => x.times[0][2].localeCompare(y.times[0][2]));
+      list = columnOrder(list);
       const fwd = list[0].b >= list[0].a;
       const used = [...new Set(list.flatMap(t => t.times.map(x => S.indexOf(x[0]))))].sort((p, q) => fwd ? p - q : q - p).map(n => S[n]);
       const at = (t, st) => t.times.filter(x => x[0] === st);
