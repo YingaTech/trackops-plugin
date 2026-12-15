@@ -26,6 +26,7 @@
   const colour = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '';
 
   const SPARKLE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.94 15.5a2 2 0 0 0-1.44-1.44l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/></svg>';
+  const FILE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
   // Stand-in for a loco with no photo in TrackOps.
   const PHOTO_ICON = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>';
   const arrowSvg = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -175,9 +176,16 @@
         // template (or an event's and the base one) carry the same notes, so a repeat is shown once.
         const seen = new Set();
         state.notes[date] = [...(d.timetables || []), ...(d.events || [])].flatMap(x => Array.isArray(x.notes) ? x.notes : [])
-          .filter(n => typeof n?.text === 'string' && n.text.trim())
-          .map(n => ({ title: typeof n.title === 'string' ? n.title.trim() : '', text: n.text.trim() }))
-          .filter(n => { const k = n.title + '\n' + n.text; return !seen.has(k) && seen.add(k); });
+          .map(n => ({
+            title: typeof n?.title === 'string' ? n.title.trim() : '',
+            // TrackOps sends the note as sanitised HTML; plain text is the fallback for a note from before it did.
+            body: typeof n?.html === 'string' && n.html.trim() ? n.html.trim() : typeof n?.text === 'string' && n.text.trim() ? paras(n.text.trim()) : '',
+            files: (Array.isArray(n?.files) ? n.files : [])
+              .filter(f => typeof f?.url === 'string' && /^https?:\/\//i.test(f.url))
+              .map(f => ({ name: String(f.name || f.type || 'Download').trim(), type: String(f.type || '').trim(), url: f.url })),
+          }))
+          .filter(n => n.body || n.files.length)
+          .filter(n => { const k = [n.title, n.body, ...n.files.map(f => f.url)].join('\n'); return !seen.has(k) && seen.add(k); });
       } catch (e) {
         state.dayErrors[date] = true;
       }
@@ -455,20 +463,25 @@
     // Plain text from TrackOps: a blank line starts a new paragraph, a single line break stays one.
     const paras = text => text.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
 
+    // A note's files, as small outlined buttons under its text. They open in a new tab: most are PDFs a visitor reads
+    // and comes back from.
+    const noteFiles = files => files.length ? `<div class="${cx('note-files')}">${files.map(f =>
+      `<a class="${cx('note-file')}" href="${esc(f.url)}" target="_blank" rel="noopener">${FILE_ICON}<span>${esc(f.name)}</span>${f.type && f.type !== f.name ? `<em>${esc(f.type)}</em>` : ''}</a>`).join('')}</div>` : '';
+
     // The day's notes from its timetables and events. Every untitled note goes under one "Good to know", where the
     // first of them falls; titled notes in a row with the same heading share it.
     function notesSection(date) {
       const groups = [];
       let untitled = null;
       (show.notes && state.notes[date] || []).forEach(n => {
-        if (!n.title && untitled) return untitled.texts.push(n.text);
+        if (!n.title && untitled) return untitled.notes.push(n);
         const title = n.title || 'Good to know';
         const last = groups[groups.length - 1];
-        if (last?.title === title) last.texts.push(n.text);
-        else groups.push({ title, texts: [n.text] });
+        if (last?.title === title) last.notes.push(n);
+        else groups.push({ title, notes: [n] });
         if (!n.title) untitled = groups[groups.length - 1];
       });
-      return groups.map(g => `<section class="${cx('f-sec')}"><h3>${esc(g.title)}</h3><div class="${cx('notes')}">${g.texts.map(paras).join('')}</div></section>`).join('');
+      return groups.map(g => `<section class="${cx('f-sec')}"><h3>${esc(g.title)}</h3><div class="${cx('notes')}">${g.notes.map(n => n.body + noteFiles(n.files)).join('')}</div></section>`).join('');
     }
 
     // The timetable that colours the day's header and names it: the day's one main timetable (not tied to an event),
