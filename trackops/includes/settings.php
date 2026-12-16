@@ -30,6 +30,8 @@ function trackops_settings(): array
         'tt_loco_roster' => true,
         'tt_train_locos' => true,
         'tt_arrive_depart' => true,
+        'tt_notes_title' => 'Good to know',
+        'tt_notes' => '',
     ], is_array($saved) ? $saved : []);
 }
 
@@ -80,6 +82,8 @@ add_action('admin_init', function () {
                 'btn_radius' => $px($input['btn_radius'] ?? ''),
                 'heading_upper' => ! empty($input['heading_upper']),
                 'event_days' => ($input['event_days'] ?? '') === 'fill' ? 'fill' : 'ring',
+                'tt_notes_title' => sanitize_text_field($input['tt_notes_title'] ?? '') ?: 'Good to know',
+                'tt_notes' => wp_kses_post(trim($input['tt_notes'] ?? '')),
             ] + $parts;
         },
     ]);
@@ -87,10 +91,15 @@ add_action('admin_init', function () {
 
 // A new connection key means TrackOps is about to start telling the site about changes. Pages
 // cached before then were never noted (includes/changes.php), so clear them all once and let each
-// be noted as it's rebuilt.
+// be noted as it's rebuilt. New Good to know notes are printed into every timetable page, so those
+// clear the cache too.
 add_action('update_option_' . TRACKOPS_OPTION, function ($old, $new) {
-    $key = is_array($new) ? (string) ($new['site_key'] ?? '') : '';
-    if ($key !== '' && $key !== (is_array($old) ? (string) ($old['site_key'] ?? '') : '')) {
+    $old = is_array($old) ? $old : [];
+    $new = is_array($new) ? $new : [];
+    $key = (string) ($new['site_key'] ?? '');
+    $keyChanged = $key !== '' && $key !== (string) ($old['site_key'] ?? '');
+    $notesChanged = array_intersect_key($old, ['tt_notes' => 1, 'tt_notes_title' => 1]) != array_intersect_key($new, ['tt_notes' => 1, 'tt_notes_title' => 1]);
+    if ($keyChanged || $notesChanged) {
         trackops_purge_all();
     }
 }, 10, 2);
@@ -215,6 +224,15 @@ function trackops_settings_page(): void
                                 <p class="description" style="margin: 0 0 10px 24px"><?php echo esc_html($help); ?></p>
                             <?php endforeach; ?>
                         </fieldset>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="trackops-tt-notes-title">Good to know</label></th>
+                    <td>
+                        <input id="trackops-tt-notes-title" name="<?php echo $field('tt_notes_title'); ?>" type="text" class="regular-text" value="<?php echo esc_attr($s['tt_notes_title']); ?>" placeholder="Good to know" aria-label="Heading">
+                        <p class="description">Heading.</p>
+                        <textarea id="trackops-tt-notes" name="<?php echo $field('tt_notes'); ?>" rows="6" class="large-text" aria-label="Good to know text"><?php echo esc_textarea($s['tt_notes']); ?></textarea>
+                        <p class="description">Shown under the fares beside the calendar, for every day: parking, dogs, accessibility and the like. Blank lines start a new paragraph; links and bold can be written in HTML, e.g. <code>&lt;a href="/visit/"&gt;Plan your visit&lt;/a&gt;</code>. Leave blank to show nothing.</p>
                     </td>
                 </tr>
             </table>

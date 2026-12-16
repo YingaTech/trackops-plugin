@@ -164,6 +164,12 @@
 .trackops-timetable .trackops-cal-wrap .trackops-side-stack { position: sticky; top: var(--trackops-sticky-top); }
 .trackops-timetable .trackops-side-card { background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 18px 22px 14px; }
 .trackops-timetable .trackops-side-card h4 { font-family: var(--trackops-heading); font-weight: 700; font-size: 18px; margin-bottom: 4px; color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); }
+/* The site's own Good to know, under the fares. */
+.trackops-timetable .trackops-side-notes .trackops-notes { margin: 8px 0 4px; font-size: 14px; }
+.trackops-timetable .trackops-side-notes .trackops-notes :is(ul, ol) { padding-left: 1.2em; list-style: disc; display: flex; flex-direction: column; gap: 4px; }
+.trackops-timetable .trackops-side-notes .trackops-notes ol { list-style: decimal; }
+.trackops-timetable .trackops-side-notes .trackops-notes a { color: var(--trackops-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.trackops-timetable .trackops-side-notes .trackops-notes strong, .trackops-timetable .trackops-side-notes .trackops-notes b { font-weight: 700; }
 .trackops-timetable .trackops-ev-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
 .trackops-timetable .trackops-ev-book { background: var(--trackops-primary); color: var(--trackops-on-primary); border-radius: var(--trackops-btn-radius); padding: 7px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
 /* Ticket status in plain black and white, so it never reads as one of the event colours. */

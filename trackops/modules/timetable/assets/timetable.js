@@ -86,6 +86,8 @@
     const base = `${(root.dataset.api || '').replace(/\/+$/, '')}/railways/${encodeURIComponent(railway)}`;
     const bookUrl = root.dataset.book || '';
     const eventsUrl = root.dataset.events || '';
+    // The site's own "Good to know" from Settings → TrackOps: HTML the server has already made safe.
+    const sideNotes = { title: root.dataset.notesTitle || 'Good to know', html: root.dataset.notes || '' };
     const tz = root.dataset.tz || undefined;
     const show = {
       fares: root.dataset.fares !== '0',
@@ -261,7 +263,7 @@
     function desktopMonth() {
       // Buttons name the month they go to; the end you can't go past is hidden, not greyed.
       const adj = n => MONTHS[(state.m + n + 12) % 12];
-      const side = faresCard();
+      const side = faresCard() + notesCard();
       return `<div class="${cx('cal-wrap', side ? '' : 'solo')}"><div class="${cx('cal-main')}">
           <div class="${cx('tt-head')}">
             <h2 class="${cx('tt-title')}">${MONTHS[state.m]} ${state.y}</h2>
@@ -306,6 +308,9 @@
       </div>`;
     }
 
+    // Under the fares: the site's own notes, written in Settings → TrackOps.
+    const notesCard = () => sideNotes.html ? `<div class="${cx('side-card side-notes')}"><h4>${esc(sideNotes.title)}</h4><div class="${cx('notes')}">${sideNotes.html}</div></div>` : '';
+
     /* ---------- mobile month ---------- */
     function mobileTop() {
       const adj = n => MONTHS[(state.m + n + 12) % 12];
@@ -331,7 +336,7 @@
           return `<button type="button" class="${cx('m-cell', flags(c), cols.length > 1 ? 'split' : '', i?.events.length ? 'ev' : '', ring && i && !i.base.length ? 'evonly' : '')}" ${i ? `data-full="${c.date}" aria-label="${esc(dayLabel(c))}"` : 'disabled'} style="--trackops-c:${cols[0] || PRIMARY};--trackops-c2:${cols[1] || cols[0] || PRIMARY};--trackops-ink:${ink(cols[0])}">${c.day}</button>`;
         }).join('')}</div>
         <div class="${cx('m-legend')}">${tts.map(([n, c]) => `<span class="${cx('chip')}" style="--trackops-c:${c}"><i></i>${esc(n)}</span>`).join('')}${ev ? `<span class="${cx('chip evk')}"><i></i>Special event</span>` : ''}</div>
-        ${faresCard()}
+        ${faresCard() || notesCard() ? `<div class="${cx('side-stack')}">${faresCard()}${notesCard()}</div>` : ''}
       </div>`;
     }
 
@@ -740,9 +745,9 @@
   }
   document.addEventListener('scroll', e => e.target.classList?.contains('trackops-scroll') && syncEdges(e.target), true);
 
-  // Fits a day's tables to the room they have: a table whose trains all fit spreads them evenly across the width (on
-  // desktop at most 120px a train, so a quiet day isn't a few huge columns) rather than huddling to the left. The
-  // directions share one train width, the narrowest either needs, so their columns line up one above the other.
+  // Fits a day's tables to the room they have: a table whose trains all fit spreads them evenly across the width
+  // rather than huddling to the left. On desktop a train is at most 280px, so a direction with only one or two trains
+  // doesn't stretch into huge pills. Directions with as many trains as each other line up one above the other.
   function layoutDay(box) {
     const body = box.querySelector('.trackops-f-body');
     if (!body) return;
@@ -750,19 +755,14 @@
     // Trains may close up to the phone's column width (56px) to fit, rather than scroll.
     const MIN = 56, stnOf = tb => tb.querySelector('tbody .trackops-tt-station').offsetWidth, nOf = tb => tb.tBodies[0].rows[0].cells.length - 1;
     box.querySelectorAll('.trackops-dirs').forEach(ds => {
-      const tables = [...ds.querySelectorAll('table.trackops-tt')];
-      tables.forEach(tb => { tb.style.width = ''; tb.style.removeProperty('--trackops-cw'); tb.closest('.trackops-dir').classList.remove('trackops-fit'); });
-      // Each table's widest train that still fits, or null if its trains don't fit and it scrolls. The scroller's
-      // right padding (phones) is room the trains keep clear of.
-      const widest = tables.map(tb => {
+      ds.querySelectorAll('table.trackops-tt').forEach(tb => {
+        tb.style.width = ''; tb.style.removeProperty('--trackops-cw'); tb.closest('.trackops-dir').classList.remove('trackops-fit');
+        // The scroller's right padding (phones) is room the trains keep clear of.
         const sc = tb.parentElement, stn = stnOf(tb), n = nOf(tb), room = sc.clientWidth - (parseFloat(getComputedStyle(sc).paddingRight) || 0);
-        return stn + n * MIN > room ? null : Math.floor((room - stn) / n);
-      });
-      const cw = Math.min(desk ? 120 : Infinity, ...widest.filter(w => w !== null));
-      tables.forEach((tb, i) => {
-        if (widest[i] === null) return;
+        if (stn + n * MIN > room) return;
+        const cw = Math.min(Math.floor((room - stn) / n), desk ? 280 : Infinity);
         tb.style.setProperty('--trackops-cw', cw + 'px');
-        tb.style.width = stnOf(tb) + nOf(tb) * cw + 'px';
+        tb.style.width = stn + n * cw + 'px';
         tb.closest('.trackops-dir').classList.add('trackops-fit');
       });
     });
