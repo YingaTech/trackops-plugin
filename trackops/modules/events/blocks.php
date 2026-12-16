@@ -40,7 +40,7 @@ const TRACKOPS_EVENT_FIELDS = [
 
 add_action('init', function () {
     [$js, $ver] = trackops_asset('modules/events/assets/blocks.js');
-    wp_register_script('trackops-event-blocks', $js, ['wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element', 'wp-data', 'wp-api-fetch'], $ver, true);
+    wp_register_script('trackops-event-blocks', $js, ['wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-server-side-render'], $ver, true);
     wp_add_inline_script('trackops-event-blocks', 'window.trackopsEventFields = ' . wp_json_encode(TRACKOPS_EVENT_FIELDS) . ';', 'before');
     [$css, $cssVer] = trackops_asset('modules/events/assets/loop.css');
     wp_register_style('trackops-events-loop', $css, [], $cssVer);
@@ -66,6 +66,12 @@ add_action('init', function () {
  */
 function trackops_events_loop_entries(int $count, bool $each, array $filter = [], ?int &$total = null): array
 {
+    return array_map(fn ($entry) => trackops_event_fields(...$entry), trackops_events_loop_runs($count, $each, $filter, $total));
+}
+
+/** The same entries as [event, run of days], as the listing's own markup (and the preset designs) take them. */
+function trackops_events_loop_runs(int $count, bool $each, array $filter = [], ?int &$total = null): array
+{
     $total = 0;
     $r = trackops_api_get('ticketing/events');
     if ($r['status'] !== 200) {
@@ -75,9 +81,45 @@ function trackops_events_loop_entries(int $count, bool $each, array $filter = []
     $events = trackops_events_matching($events, ['q' => $filter['q'] ?? '', 'from' => '', 'to' => '']);
     $all = trackops_event_entries($events, $each);
     $total = count($all);
-    $entries = $count === 0 ? $all : array_slice($all, 0, max(1, min(24, $count)));
+    return $count === 0 ? $all : array_slice($all, 0, max(1, min(24, $count)));
+}
 
-    return array_map(fn ($entry) => trackops_event_fields(...$entry), $entries);
+/**
+ * One event in the "Strip" design: a compact card with the event's colour as a rail down its left and a wash
+ * that fades out before the words, as the booking widget's What's on cards draw it. The picture shows beside the
+ * words where there's room and drops out on narrow screens (events.css), leaving the colour to carry the event.
+ */
+function trackops_events_chip(array $e, array $run): string
+{
+    $f = trackops_event_fields($e, $run);
+
+    return sprintf(
+        '<li class="trackops-ev-chip" style="--trackops-c:%s">%s'
+        . '<div class="trackops-ev-chip-body"><p class="trackops-ev-chip-when">%s</p><h3><a href="%s">%s</a></h3>%s</div></li>',
+        esc_attr($f['color'] ?: 'var(--trackops-secondary)'),
+        $f['image'] !== '' ? '<div class="trackops-ev-chip-media"><img src="' . esc_url($f['image']) . '" alt="" loading="lazy" decoding="async"></div>' : '',
+        $f['when'],
+        esc_url($f['url']),
+        $f['name'],
+        $f['also'] !== '' ? '<p class="trackops-ev-also">' . $f['also'] . '</p>' : ''
+    );
+}
+
+/**
+ * The loop in one of its preset designs: "strip" (trackops_events_chip) or "grid" (the events listing's own cards).
+ * Wrapped as the listing is, so the branding profile and Settings → TrackOps → Layout dress it too. The blocks
+ * inside the loop aren't used.
+ */
+function trackops_events_loop_preset(string $design, array $runs): string
+{
+    $items = implode('', array_map(fn ($entry) => $design === 'grid' ? trackops_events_item(...$entry) : trackops_events_chip(...$entry), $runs));
+
+    return sprintf(
+        '<div %s data-view="%s"><div class="trackops-ev-items"><ul>%s</ul></div></div>',
+        get_block_wrapper_attributes(['class' => 'trackops-events trackops-events-list trackops-events-preset trackops-events-' . $design]),
+        esc_attr($design),
+        $items
+    );
 }
 
 /** Events in any of $only (all of them when it's empty) and in none of $exclude. */
@@ -168,11 +210,13 @@ function trackops_render_events_loop(array $attrs, string $content, WP_Block $bl
     // and ignores categories: its "See all" link opens the listing, which doesn't filter by them.
     // A search-box search shows every match, as nothing else links to the rest.
     $count = $searchBox && $q !== '' ? 0 : max(1, (int) ($attrs['count'] ?? 3));
-    $entries = trackops_events_loop_entries($count, ! $search && ($attrs['repeat'] ?? 'once') === 'each', [
+    $runs = trackops_events_loop_runs($count, ! $search && ($attrs['repeat'] ?? 'once') === 'each', [
         'q' => $q,
         'only' => $search ? [] : trackops_category_keys($attrs['categories'] ?? []),
         'exclude' => $search ? [] : trackops_category_keys($attrs['excludeCategories'] ?? []),
     ], $total);
+    $design = in_array($attrs['design'] ?? '', ['strip', 'grid'], true) ? $attrs['design'] : 'blocks';
+    $entries = $design === 'blocks' ? array_map(fn ($entry) => trackops_event_fields(...$entry), $runs) : $runs;
 
     if (! $entries && $search) {
         return '';
@@ -188,6 +232,25 @@ function trackops_render_events_loop(array $attrs, string $content, WP_Block $bl
         return $empty === '' ? '' : '<p ' . get_block_wrapper_attributes(['class' => 'is-empty']) . '>' . esc_html($empty) . '</p>';
     }
 
+    if ($design !== 'blocks') {
+        $html = $box . trackops_events_loop_preset($design, $entries);
+    } else {
+        $html = $box . trackops_events_loop_blocks($entries, $block);
+    }
+    if ($search && $total > count($entries)) {
+        $html .= sprintf(
+            '<p class="trackops-events-loop-more"><a href="%s">%s</a></p>',
+            esc_url(trackops_events_list_url(['q' => $q])),
+            esc_html(sprintf('See all %d events matching “%s”', $total, $q))
+        );
+    }
+
+    return $html;
+}
+
+/** The loop in its own design: the blocks inside it, once per event. */
+function trackops_events_loop_blocks(array $entries, WP_Block $block): string
+{
     // As core's Post Template does: render the inner blocks through a null wrapper, so each one goes
     // through the full block pipeline (render_block_data and friends). Rendering them one by one
     // skips that, and theme.json block style variations (an "Event card" group) lose their styles.
@@ -208,16 +271,7 @@ function trackops_render_events_loop(array $attrs, string $content, WP_Block $bl
         $items .= sprintf('<li class="wp-block-trackops-event"%s>%s</li>', $fields['color'] ? ' style="--trackops-event-color:' . esc_attr($fields['color']) . '"' : '', $inner);
     }
 
-    $html = $box . '<ul ' . get_block_wrapper_attributes() . '>' . $items . '</ul>';
-    if ($search && $total > count($entries)) {
-        $html .= sprintf(
-            '<p class="trackops-events-loop-more"><a href="%s">%s</a></p>',
-            esc_url(trackops_events_list_url(['q' => $q])),
-            esc_html(sprintf('See all %d events matching “%s”', $total, $q))
-        );
-    }
-
-    return $html;
+    return '<ul ' . get_block_wrapper_attributes() . '>' . $items . '</ul>';
 }
 
 // A Group with the class "trackops-hide-if-no-events" is left out when no event loop inside it shows events.
@@ -227,7 +281,9 @@ add_filter('render_block_core/group', function ($html, $parsed) {
         return $html;
     }
 
-    return str_contains($html, '<li class="wp-block-trackops-event"') || str_contains($html, 'trackops-events-loop-search') ? $html : '';
+    $shown = ['<li class="wp-block-trackops-event"', '<li class="trackops-ev-item"', '<li class="trackops-ev-chip"', 'trackops-events-loop-search'];
+
+    return array_filter($shown, fn ($marker) => str_contains($html, $marker)) ? $html : '';
 }, 10, 2);
 
 // A block bound to an event field that the event doesn't have (no tag, no image) is left out, not shown empty.
