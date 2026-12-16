@@ -1,5 +1,6 @@
 // TrackOps events loop, in the editor: the block, and the "TrackOps event" binding source.
-// The first event's blocks can be edited; the others are previews of the same blocks with their own
+// In the Strip and Grid designs the plugin draws the events itself, previewed from the server. In "Your own
+// blocks" the first event's blocks can be edited; the others are previews of the same blocks with their own
 // event, and clicking one makes it the editable one (as core's Query Loop does). No build step.
 (function (wp) {
   const { createElement: el, Fragment, useEffect, useState, memo } = wp.element;
@@ -11,6 +12,7 @@
   const { PanelBody, RangeControl, SelectControl, TextControl, ToggleControl, Notice, FormTokenField } = wp.components;
   const { useSelect } = wp.data;
   const apiFetch = wp.apiFetch;
+  const ServerSideRender = wp.serverSideRender;
 
   const KEY = 'trackops/event';
   const FIELDS = window.trackopsEventFields || {};
@@ -62,7 +64,8 @@
   });
 
   function Edit({ attributes, setAttributes, clientId, __unstableLayoutClassNames: layoutClassNames }) {
-    const { count, repeat, emptyText, search, searchBox } = attributes;
+    const { design = 'blocks', count, repeat, emptyText, search, searchBox } = attributes;
+    const ownBlocks = design === 'blocks';
     const saved = [...(attributes.categories || []), ...(attributes.excludeCategories || [])];
     // The site search ignores categories (its "See all" link opens the listing, which has none).
     const only = search ? '' : (attributes.categories || []).join(',');
@@ -72,6 +75,9 @@
     const [error, setError] = useState(false);
     const [activeKey, setActiveKey] = useState(null);
     const blocks = useSelect(select => select(blockEditorStore).getBlocks(clientId), [clientId]);
+    // Core hands the layout (grid, gap) classes over for the block to place, as Post Template does. Only its own-blocks
+    // design uses them: the presets lay their events out themselves.
+    const blockProps = useBlockProps({ className: ownBlocks ? layoutClassNames : undefined });
 
     useEffect(() => {
       let live = true;
@@ -107,6 +113,16 @@
 
     const inspector = el(InspectorControls, null,
       el(PanelBody, { title: 'Events' },
+        el(SelectControl, {
+          label: 'Design', value: design, __next40pxDefaultSize: true,
+          options: [
+            { label: 'Strip: event colour down the left', value: 'strip' },
+            { label: 'Grid: cards, as on the events page', value: 'grid' },
+            { label: 'Your own blocks', value: 'blocks' },
+          ],
+          onChange: v => setAttributes({ design: v }),
+          help: ownBlocks ? 'Design one event with the blocks inside the loop; it repeats for each event.' : 'Ready-made, in your TrackOps branding. The pictures drop out on narrow screens. Columns fit the width, so the Layout settings aren’t used.',
+        }),
         el(RangeControl, { label: 'How many', min: 1, max: 24, value: count, onChange: v => setAttributes({ count: v || 1 }), __next40pxDefaultSize: true }),
         el(SelectControl, {
           label: 'Events on several dates', value: repeat, __next40pxDefaultSize: true,
@@ -140,6 +156,13 @@
       )
     );
 
+    if (!ownBlocks) {
+      return el(Fragment, null,
+        inspector,
+        el('div', blockProps, el(ServerSideRender, { block: 'trackops/events-loop', attributes, skipBlockSupportAttributes: true }))
+      );
+    }
+
     return el(Fragment, null,
       inspector,
       error && el(Notice, { status: 'warning', isDismissible: false }, 'Events can’t be loaded from TrackOps right now, so sample values are shown. Check the Railway ID under Settings → TrackOps.'),
@@ -150,8 +173,7 @@
           el('div', { className: 'wp-block-search__inside-wrapper' },
             el('input', { className: 'wp-block-search__input', type: 'search', placeholder: 'Search events', disabled: true }),
             el('button', { className: 'wp-block-search__button wp-element-button', type: 'button', disabled: true }, 'Search')))),
-      // Core hands the layout (grid, gap) classes over for the block to place, as Post Template does.
-      el('ul', useBlockProps({ className: layoutClassNames }), list.map(entry => el(BlockContextProvider, { key: keyOf(entry), value: { [KEY]: entry } },
+      el('ul', blockProps, list.map(entry => el(BlockContextProvider, { key: keyOf(entry), value: { [KEY]: entry } },
         keyOf(entry) === active ? el(EditableEvent) : null,
         entry ? el(EventPreview, { blocks, isHidden: keyOf(entry) === active, onActivate: () => setActiveKey(keyOf(entry)) }) : null
       )))

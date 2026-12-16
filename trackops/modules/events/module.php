@@ -17,7 +17,8 @@ defined('ABSPATH') || exit;
 
 require_once __DIR__ . '/blocks.php';
 
-add_action('wp_enqueue_scripts', function () {
+// Registered on init, not wp_enqueue_scripts: the events loop's preset designs use this stylesheet too, editor included.
+add_action('init', function () {
     [$css, $ver] = trackops_asset('modules/events/assets/events.css');
     [$js, $jsVer] = trackops_asset('modules/events/assets/events.js');
     wp_register_style('trackops-events', $css, [], $ver);
