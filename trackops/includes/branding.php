@@ -57,10 +57,22 @@ function trackops_on_primary(string $hex): string
     return 1.05 / (trackops_luminance($hex) + 0.05) >= 3 ? '#fff' : '#1f1f1f';
 }
 
+/** Weight and style words a font name can end in ("Lato Bold"), which are faces of a family, not families. */
+const TRACKOPS_FONT_FACE_WORDS = '(?:hairline|thin|extra ?light|ultra ?light|light|regular|normal|book|medium|semi ?bold|demi ?bold|bold|extra ?bold|ultra ?bold|black|heavy|italic|oblique)';
+
+/** "Lato Bold" as "Lato": the family a face name belongs to, or '' if the name isn't a face name. */
+function trackops_font_family_of(string $name): string
+{
+    $family = trim(preg_replace('/(?:\s+' . TRACKOPS_FONT_FACE_WORDS . ')+$/i', '', $name));
+
+    return $family !== '' && $family !== $name ? $family : '';
+}
+
 /**
  * A font stack from TrackOps, rebuilt from its family names with only safe characters, each name quoted.
+ * A face name ("Lato Bold") is followed by its family ("Lato"), which is what a page or Google Fonts knows it by.
  *
- * @return array{0: string, 1: string} the CSS stack ('' if nothing usable) and its first family name
+ * @return array{0: string, 1: string} the CSS stack ('' if nothing usable) and its first family name, as given
  */
 function trackops_font_stack($value): array
 {
@@ -69,11 +81,50 @@ function trackops_font_stack($value): array
         $name = trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z0-9 _-]/', '', $part)));
         if ($name !== '') {
             $names[] = $name;
+            if ($family = trackops_font_family_of($name)) {
+                $names[] = $family;
+            }
         }
     }
+    $names = array_values(array_unique($names));
     $css = array_map(fn ($n) => in_array(strtolower($n), TRACKOPS_FONT_KEYWORDS, true) ? strtolower($n) : '"' . $n . '"', $names);
 
     return [implode(', ', $css), $names[0] ?? ''];
+}
+
+/**
+ * The Google Fonts stylesheet for a font name from TrackOps, or '' if Google has no such family.
+ *
+ * Google refuses a request for a family it doesn't have, so the name as given is tried first, then the family of a
+ * face name: "Shadows Into Light" is a family, "Lato Bold" is a face of Lato. Regular, medium and bold are asked for
+ * (Google sends the nearest it has). The answer is kept for a week, or a day if Google couldn't be reached, in which
+ * case the stylesheet for the name as given is printed anyway.
+ */
+function trackops_google_font_url(string $name): string
+{
+    $key = 'trackops_gfont_' . md5(strtolower($name));
+    $cached = get_transient($key);
+    if (is_array($cached)) {
+        return $cached['url'];
+    }
+    $url = fn ($family) => 'https://fonts.googleapis.com/css2?family=' . str_replace(' ', '+', $family) . ':wght@400;500;700&display=swap';
+    $found = '';
+    $life = WEEK_IN_SECONDS;
+    foreach (array_filter([$name, trackops_font_family_of($name)]) as $family) {
+        $code = wp_remote_retrieve_response_code(wp_remote_head($url($family), ['timeout' => 3]));
+        if ($code === 200) {
+            $found = $url($family);
+            break;
+        }
+        if ($code === '') {
+            // Couldn't reach Google: carry on as before rather than wait on it again, and ask again tomorrow.
+            [$found, $life] = [$url($name), DAY_IN_SECONDS];
+            break;
+        }
+    }
+    set_transient($key, ['url' => $found], $life);
+
+    return $found;
 }
 
 /**
@@ -110,8 +161,9 @@ function trackops_brand(): array
         }
         $vars[$var] = $stack;
         // Only the first family is the railway's choice; the rest are fallbacks.
-        if (! in_array(strtolower($first), TRACKOPS_LOCAL_FONTS, true)) {
-            $fonts[strtolower($first)] = 'https://fonts.googleapis.com/css2?family=' . str_replace(' ', '+', $first) . ':wght@400;700&display=swap';
+        $local = in_array(strtolower(trackops_font_family_of($first) ?: $first), TRACKOPS_LOCAL_FONTS, true);
+        if (! $local && ($url = trackops_google_font_url($first))) {
+            $fonts[$url] = $url;
         }
     }
 
