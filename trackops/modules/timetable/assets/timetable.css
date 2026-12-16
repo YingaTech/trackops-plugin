@@ -255,9 +255,8 @@
 .trackops-timetable .trackops-f-sec h3 i { width: 14px; height: 14px; border-radius: 50%; background: var(--trackops-c); }
 .trackops-timetable .trackops-f-sec h3 em { font-family: var(--trackops-body); font-weight: 400; font-size: 14px; color: var(--trackops-muted); margin-left: auto; }
 .trackops-timetable .trackops-f-side .trackops-f-sec h3, .trackops-timetable .trackops-f-rostersec h3, .trackops-timetable .trackops-f-body.trackops-quiet .trackops-f-main > .trackops-f-sec h3 { font-size: 18px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 3px solid var(--trackops-line); }
-/* Directions stacked; on desktop, side by side when both fit (the script decides), with a narrower station column. */
+/* Directions always stacked, one above the other, so every day has the same shape. */
 .trackops-timetable .trackops-dirs { display: flex; flex-direction: column; gap: 36px; }
-.trackops-timetable .trackops-dirs.trackops-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; --trackops-sw: 150px; }
 .trackops-timetable .trackops-dir { min-width: 0; }
 /* The route as the heading, "to" set quietly.
    Display block: a theme's flex headings (SVR's) would drop the spaces around "to". */
@@ -297,9 +296,9 @@
 .trackops-timetable table.trackops-tt .trackops-tt-station { position: sticky; left: 0; z-index: 2; background: var(--trackops-surface); text-align: left; font-weight: 400; font-size: 15px; line-height: 1.2;
   color: var(--trackops-text); padding: 0 10px 0 0; width: var(--trackops-sw); min-width: var(--trackops-sw); max-width: var(--trackops-sw); white-space: normal; overflow-wrap: break-word; }
 .trackops-timetable table.trackops-tt tbody .trackops-tt-station { height: 40px; }
-/* "arr" and "dep" beside a station where a train waits; its column is wider so they fit. */
-.trackops-timetable table.trackops-tt.trackops-ad { --trackops-sw: 206px; }
-.trackops-timetable .trackops-pair table.trackops-tt.trackops-ad { --trackops-sw: 176px; }
+/* "arr" and "dep" beside a station where a train waits; its column is wider so they fit. When either direction has
+   them, both tables take the wider column, so their times line up. */
+.trackops-timetable .trackops-dirs.trackops-ad table.trackops-tt { --trackops-sw: 206px; }
 .trackops-timetable table.trackops-tt.trackops-ad .trackops-tt-station { padding-right: 36px; }
 .trackops-timetable table.trackops-tt .trackops-tt-station small { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--trackops-muted); }
 .trackops-timetable table.trackops-tt tbody tr + tr th { border-top: 1px solid var(--trackops-line); }
@@ -429,7 +428,7 @@
   /* Phone tables run to the screen edges; the station column keeps the page's edge padding, and the last train
      stops a little short of the right edge. */
   .trackops-timetable .trackops-full { --trackops-sw: 122px; --trackops-tw: 56px; }
-  .trackops-timetable table.trackops-tt.trackops-ad { --trackops-sw: 148px; }
+  .trackops-timetable .trackops-dirs.trackops-ad table.trackops-tt { --trackops-sw: 148px; }
   .trackops-timetable .trackops-tt-wrap { margin: 0 -14px; }
   .trackops-timetable .trackops-scroll { padding-right: 8px; }
   .trackops-timetable table.trackops-tt .trackops-tt-station { padding-left: 14px; padding-right: 6px; font-size: 14px; }
