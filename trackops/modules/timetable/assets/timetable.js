@@ -103,7 +103,7 @@
 
     const state = {
       y: now.getFullYear(), m: now.getMonth(), first: monthIdx(now.getFullYear(), now.getMonth()), last: null,
-      full: null, mobileView: 'cal', mobile: false,
+      full: null, focusEv: null, mobileView: 'cal', mobile: false,
       loading: true, error: false,
       stations: [], currency: '£', donationLabel: 'Donation', fares: null,
       byDate: {}, events: {}, days: {}, dayErrors: {}, notes: {},
@@ -283,7 +283,7 @@
       const action = i ? `data-full="${c.date}" aria-label="${esc(dayLabel(c))}"` : 'disabled';
       return `<button type="button" class="${cx('cell', flags(c))}" ${action}${i ? ` style="--trackops-c:${i.color}"` : ''}>
         <span class="${cx('cell-top')}"><span class="${cx('num')}">${c.day}</span></span>
-        ${i ? i.events.map(e => `<span class="${cx('ev-chip')}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'};--trackops-ink:${ink(e.color)}"><span>${SPARKLE}${esc(e.name)}</span></span>`).join('') : ''}
+        ${i ? i.events.map(e => `<span class="${cx('ev-chip')}" data-ev="${esc(e.id)}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'};--trackops-ink:${ink(e.color)}"><span>${SPARKLE}${esc(e.name)}</span></span>`).join('') : ''}
         ${i ? i.base.map(pill).join('') : ''}
       </button>`;
     }
@@ -347,7 +347,7 @@
           <span class="${cx('ag-date', ring && !i.base.length ? 'evonly' : '')}" style="--trackops-c:${i.color};--trackops-ink:${ink(i.color)}"><small>${DOW[(dt.getDay() + 6) % 7]}</small><b>${c.day}</b></span>
           <span class="${cx('ag-main')}">
             ${c.date === TODAY ? `<span class="${cx('ag-today')}">Today</span>` : ''}
-            ${i.events.map(e => `<span class="${cx('ag-ev')}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'}"><span class="${cx('ag-thumb')}">${e.thumb ? `<img src="${esc(e.thumb)}" alt="">` : SPARKLE}</span><span class="${cx('ag-name')}">${esc(e.name)}</span></span>`).join('')}
+            ${i.events.map(e => `<span class="${cx('ag-ev')}" data-ev="${esc(e.id)}" style="--trackops-c:${colour(e.color) || 'var(--trackops-secondary)'}"><span class="${cx('ag-thumb')}">${e.thumb ? `<img src="${esc(e.thumb)}" alt="">` : SPARKLE}</span><span class="${cx('ag-name')}">${esc(e.name)}</span></span>`).join('')}
             ${i.base.map(pill).join('')}
           </span><span class="${cx('ag-go')}">${arrowSvg('M9 5l7 7-7 7')}</span></button>`;
       }
@@ -355,8 +355,9 @@
     }
 
     /* ---------- full day timetable (modal) ---------- */
-    // "Friday, 16 October 2026" — if it has to wrap, it wraps after the weekday.
-    const dateTitle = date => `<span class="${cx('nowrap')}">${fmt(date, { weekday: 'long' })},</span> <span class="${cx('nowrap')}">${fmt(date, { day: 'numeric', month: 'long', year: 'numeric' })}</span>`;
+    // "Friday 16th October 2026" — if it has to wrap, it wraps after the weekday.
+    const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+    const dateTitle = date => `<span class="${cx('nowrap')}">${fmt(date, { weekday: 'long' })}</span> <span class="${cx('nowrap')}">${ordinal(parse(date).getDate())} ${fmt(date, { month: 'long', year: 'numeric' })}</span>`;
 
     // Station order for a set of trains: the railway's own list when it covers them, else the longest UP run.
     function stationOrder(trains) {
@@ -559,8 +560,10 @@
       }
       const noTimetable = i && !day.length;
       const S = stationOrder(day.flatMap(t => t.trains));
-      const events = i?.events.length ? `<section class="${cx('f-sec f-evsec')}"><h3>Special events</h3><div class="${cx('f-evs', noTimetable ? 'wide' : i.events.length === 1 ? 'one' : '')}">${i.events.map(e => `
-          <div class="${cx('f-ev')}" style="--trackops-c:${colour(e.color) || PRIMARY}">${evImg(e, noTimetable)}<div>
+      // The event someone clicked in the calendar goes first.
+      const evs = i ? [...i.events].sort((a, b) => (String(b.id) === state.focusEv) - (String(a.id) === state.focusEv)) : [];
+      const events = evs.length ? `<section class="${cx('f-sec f-evsec')}"><h3>Special events</h3><div class="${cx('f-evs', noTimetable ? 'wide' : evs.length === 1 ? 'one' : '')}">${evs.map(e => `
+          <div class="${cx('f-ev')}" data-ev="${esc(e.id)}" style="--trackops-c:${colour(e.color) || PRIMARY}">${evImg(e, noTimetable)}<div>
             ${e.tag ? `<span class="${cx('tag')}">${esc(e.tag)}</span>` : ''}<b>${esc(e.name)}</b>${e.summary ? `<p>${esc(e.summary)}</p>` : ''}${evActions(e, date)}</div></div>`).join('')}</div></section>` : '';
 
       // Every train of the day, split by the way it runs along the line. A train that calls at one station only has
@@ -647,12 +650,27 @@
       // Resizes (window, fonts landing, layout switch) change what overflows, so re-measure on each.
       modalEl.querySelectorAll(`.${cx('scroll')}`).forEach(el => { edges.observe(el); edges.observe(el.firstElementChild); });
       modalEl.querySelector('[data-close]')?.focus({ preventScroll: true });
+      if (pendingEv) showEvent();
+    }
+
+    // Someone who clicked an event in the calendar wants that event. It's listed first (fullDay); once the day has
+    // drawn its card, unless the card is already in full view, scroll the modal to put its section at the top.
+    let pendingEv = null;
+    function showEvent() {
+      const card = modalEl.querySelector(`.${cx('f-ev')}[data-ev="${CSS.escape(pendingEv)}"]`);
+      if (!card) return;
+      pendingEv = null;
+      const r = card.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= innerHeight) return;
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      modalEl.scrollBy({ top: (card.closest(`.${cx('f-evsec')}`) || card).getBoundingClientRect().top - 24, behavior: smooth ? 'smooth' : 'auto' });
     }
 
     let opener = null;
-    async function openFull(date, from) {
+    async function openFull(date, from, ev) {
       opener = from || null;
       state.full = date;
+      state.focusEv = pendingEv = ev || null;
       renderModal();
       if (!state.days[date]) {
         await loadDay(date);
@@ -672,7 +690,7 @@
       const ds = t.dataset;
       if (ds.shift) shift(Number(ds.shift));
       else if (ds.mview) { state.mobileView = ds.mview; render(); }
-      else if (ds.full) openFull(ds.full, t);
+      else if (ds.full) openFull(ds.full, t, e.target.closest('[data-ev]')?.dataset.ev);
       else if ('close' in ds) closeFull();
       else if (ds.nudge) nudgeScroll(t.parentElement.querySelector(`.${cx('scroll')}`), Number(ds.nudge));
     }
