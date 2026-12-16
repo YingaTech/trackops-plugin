@@ -576,8 +576,9 @@
       const dirs = [trains.filter(t => t.b >= t.a), trains.filter(t => t.b < t.a)].filter(l => l.length);
       const seen = {};
       const tableHtml = dirs.map(l => dirTable(l, S, day.length > 1, seen)).join('');
-      const key = `${seen.arr ? 'Times are departures unless marked <b>arr</b>' : 'Times are departures'}; a train’s last time is when it arrives.${seen.pass ? ' <b>pass</b> means it runs through without stopping.' : ''}`;
-      const tables = `<section class="${cx('f-sec f-ttsec')}"><div class="${cx('dirs', seen.arr ? 'ad' : '')}">${tableHtml}</div><p class="${cx('tt-key')}">${key}</p></section>`;
+      // The only key: what "pass" means, on days a train runs through somewhere without stopping.
+      const key = seen.pass ? `<p class="${cx('tt-key')}"><b>pass</b> means the train runs through without stopping.</p>` : '';
+      const tables = `<section class="${cx('f-sec f-ttsec')}"><div class="${cx('dirs', seen.arr ? 'ad' : '')}">${tableHtml}</div>${key}</section>`;
 
       // Engine roster: each loco with every departure it hauls, grouped by the station it leaves from, stations in
       // line order: "Kidderminster 10:15 & 14:00", then "Bridgnorth 12:10" on the next line. A loco that only leaves
