@@ -431,9 +431,8 @@
         }
         if (r.k === 'arr') return `<td class="${cx(...edge)}"${tint}>${arr ? esc(arr[2]) : ''}</td>`;
         if (r.k === 'dep') return `<td class="${cx(...edge)}"${tint}>${dep ? esc(dep[2]) : arr ? '' : esc(x[0][2])}</td>`;
-        // A train's last stop shows when it arrives, marked "a".
-        const ends = !dep && r.st === last(t);
-        return `<td class="${cx(ends ? 'a' : '', ...edge)}"${tint}>${esc((dep || arr || x[0])[2])}</td>`;
+        // A train's last stop shows when it arrives (the key says so; no marker on the time).
+        return `<td class="${cx(...edge)}"${tint}>${esc((dep || arr || x[0])[2])}</td>`;
       };
       // Consecutive trains from the same timetable share one name over their columns.
       const runs = [];
@@ -577,7 +576,7 @@
       const dirs = [trains.filter(t => t.b >= t.a), trains.filter(t => t.b < t.a)].filter(l => l.length);
       const seen = {};
       const tableHtml = dirs.map(l => dirTable(l, S, day.length > 1, seen)).join('');
-      const key = `${seen.arr ? 'Times are departures unless marked <b>arr</b>' : 'Times are departures'}; <b>a</b> marks where a train ends.${seen.pass ? ' <b>pass</b> means it runs through without stopping.' : ''}`;
+      const key = `${seen.arr ? 'Times are departures unless marked <b>arr</b>' : 'Times are departures'}; a train’s last time is when it arrives.${seen.pass ? ' <b>pass</b> means it runs through without stopping.' : ''}`;
       const tables = `<section class="${cx('f-sec f-ttsec')}"><div class="${cx('dirs', seen.arr ? 'ad' : '')}">${tableHtml}</div><p class="${cx('tt-key')}">${key}</p></section>`;
 
       // Engine roster: each loco with every departure it hauls, grouped by the station it leaves from, stations in
