@@ -59,7 +59,7 @@ add_shortcode('trackops_timetable', function ($atts) {
     wp_enqueue_script('trackops-timetable');
 
     return sprintf(
-        '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s" data-event-days="%s" data-tz="%s"%s>'
+        '<div class="trackops-timetable%s" data-trackops-timetable data-api="%s" data-railway="%s" data-book="%s" data-events="%s" data-event-days="%s" data-tz="%s"%s%s>'
             . trackops_timetable_skeleton($on['fares']) . '</div>',
         $atts['width'] === 'content' ? '' : ' trackops-bleed',
         esc_attr($s['api']),
@@ -70,5 +70,7 @@ add_shortcode('trackops_timetable', function ($atts) {
         // So an on-sale date reads as the same day the events page gives it.
         esc_attr(wp_timezone()->getName()),
         $parts,
+        // The site's own Good to know, under the fares.
+        $s['tt_notes'] !== '' ? sprintf(' data-notes-title="%s" data-notes="%s"', esc_attr($s['tt_notes_title']), esc_attr(wpautop(wp_kses_post($s['tt_notes'])))) : '',
     );
 });
