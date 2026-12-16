@@ -247,3 +247,15 @@ add_filter('image_downsize', function ($out, $id) {
 
 // No "Edit page" link to a post that doesn't exist.
 add_filter('get_edit_post_link', fn ($link, $id) => (int) $id === TRACKOPS_VIRTUAL_ID ? '' : $link, 10, 2);
+
+/**
+ * Other plugins write post meta for whatever page is being viewed (Spectra caches its CSS per post,
+ * for one). The virtual posts have no row, so stop those writes before they reach the database or
+ * anyone else's meta filters. The Events Calendar Pro takes every ID above 10,000,000 for one of its
+ * provisional occurrence IDs, and its update filter fails to unhook itself and recurses until PHP
+ * runs out of memory: without this, the plugin pages fatal on any site running it.
+ */
+$trackops_no_virtual_meta = fn ($check, $id) => in_array((int) $id, [TRACKOPS_VIRTUAL_ID, TRACKOPS_VIRTUAL_IMAGE_ID], true) ? false : $check;
+foreach (['add', 'update', 'delete'] as $trackops_meta_op) {
+    add_filter("{$trackops_meta_op}_post_metadata", $trackops_no_virtual_meta, -100, 2);
+}
