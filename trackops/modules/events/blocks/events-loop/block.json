@@ -5,10 +5,11 @@
 	"title": "TrackOps events loop",
 	"category": "theme",
 	"icon": "calendar-alt",
-	"description": "Upcoming events from TrackOps. Design one event with the blocks inside, connected to the TrackOps event fields; it repeats for each event.",
+	"description": "Upcoming events from TrackOps, as a ready-made strip or grid, or designed with your own blocks connected to the TrackOps event fields.",
 	"keywords": ["events", "what's on", "query", "trackops"],
 	"textdomain": "trackops",
 	"attributes": {
+		"design": { "type": "string", "enum": ["blocks", "strip", "grid"], "default": "blocks" },
 		"count": { "type": "number", "default": 3 },
 		"repeat": { "type": "string", "enum": ["once", "each"], "default": "once" },
 		"emptyText": { "type": "string", "default": "No events are coming up at the moment. Check back soon." },
@@ -30,5 +31,5 @@
 		"interactivity": { "clientNavigation": true }
 	},
 	"editorScript": "trackops-event-blocks",
-	"style": "trackops-events-loop"
+	"style": ["trackops-events-loop", "trackops-events"]
 }
