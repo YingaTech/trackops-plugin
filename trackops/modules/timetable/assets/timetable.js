@@ -460,8 +460,11 @@
       return src ? `<img src="${esc(src)}" alt="">` : '';
     };
     // An event's page (events module). Only the id matters to the server; the name is for reading.
+    // The events URL ends in a slash only when the site's permalinks do (user_trailingslashit), so add
+    // the separator here and end the event's URL the same way the server's trackops_event_url() does.
+    const eventsSlash = eventsUrl.endsWith('/') ? '/' : '';
     const eventLink = e => eventsUrl && e.id
-      ? `${eventsUrl}${[e.name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), e.id].filter(Boolean).join('-')}/`
+      ? `${eventsUrl.replace(/\/+$/, '')}/${[e.name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), e.id].filter(Boolean).join('-')}${eventsSlash}`
       : '';
     // The day an event's tickets go on sale, in the site's timezone ("14 February").
     const saleDay = s => {
