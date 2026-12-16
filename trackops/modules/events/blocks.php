@@ -85,8 +85,8 @@ function trackops_events_loop_runs(int $count, bool $each, array $filter = [], ?
 }
 
 /**
- * One event in the "Strip" design: a compact card filled with a soft solid block of the event's colour, a deeper
- * rail down its left. The picture shows beside the words where there's room and drops out on narrow screens
+ * One event in the "Strip" design: a compact white card with the event's colour as a rail down its left and its
+ * date as a solid pill. The picture shows beside the words where there's room and drops out on narrow screens
  * (events.css), leaving the colour to carry the event.
  */
 function trackops_events_chip(array $e, array $run): string
