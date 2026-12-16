@@ -85,9 +85,9 @@ function trackops_events_loop_runs(int $count, bool $each, array $filter = [], ?
 }
 
 /**
- * One event in the "Strip" design: a compact card with the event's colour as a rail down its left and a wash
- * that fades out before the words, as the booking widget's What's on cards draw it. The picture shows beside the
- * words where there's room and drops out on narrow screens (events.css), leaving the colour to carry the event.
+ * One event in the "Strip" design: a compact white card with the event's colour as a rail down its left and its
+ * date as a solid pill. The picture shows beside the words where there's room and drops out on narrow screens
+ * (events.css), leaving the colour to carry the event.
  */
 function trackops_events_chip(array $e, array $run): string
 {
