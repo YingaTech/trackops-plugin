@@ -3,7 +3,7 @@
  * Plugin Name:       TrackOps
  * Description:       Embeds TrackOps features on a railway's own WordPress site.
  * Version:           9999.dev
- * Requires at least: 6.0
+ * Requires at least: 6.5
  * Requires PHP:      8.0
  * Author:            YingaTech
  * Text Domain:       trackops
