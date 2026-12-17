@@ -297,11 +297,16 @@
       const groups = {};
       types.forEach(t => (groups[t.group || ''] ||= []).push(t));
       const hasDonation = types.some(t => t.donationPrice);
+      // Each group also carries the column labels, hidden unless the fares are laid out as a band of columns under
+      // the calendar (a tablet), where the table's own header would only sit over the first. Screen readers get the
+      // header, so the copies are hidden from them; ungrouped fares get a row of just the labels.
+      const cols = hasDonation ? `<span class="${cx('fares-col')}" aria-hidden="true">Standard</span><span class="${cx('fares-col')}" aria-hidden="true">${esc(state.donationLabel)}</span>` : '';
       return `<div class="${cx('side-card')}"><h4>Fares</h4>
-        <table class="${cx('fares')}">
+        <table class="${cx('fares', hasDonation ? '' : 'fares-single')}">
           ${hasDonation ? `<thead><tr><th></th><th>Standard</th><th>${esc(state.donationLabel)}</th></tr></thead>` : ''}
           ${Object.entries(groups).map(([g, ts]) => `<tbody>
-            ${g ? `<tr class="${cx('fares-group')}"><th colspan="3">${esc(g)}</th></tr>` : ''}
+            ${g ? `<tr class="${cx('fares-group')}"><th colspan="3"><span>${esc(g)}</span>${cols}</th></tr>`
+              : cols ? `<tr class="${cx('fares-group fares-cols')}" aria-hidden="true"><th colspan="3"><span></span>${cols}</th></tr>` : ''}
             ${ts.map(t => `<tr><td>${esc(t.label.trim())}</td>${!t.price ? `<td colspan="2">Free</td>` : `<td>${money(t.price)}</td><td>${t.donationPrice ? money(t.donationPrice) : ''}</td>`}</tr>`).join('')}
           </tbody>`).join('')}
         </table>

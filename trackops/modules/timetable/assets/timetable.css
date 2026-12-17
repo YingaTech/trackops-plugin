@@ -123,10 +123,13 @@
 .trackops-timetable .trackops-month-nav button:hover { filter: brightness(.92); box-shadow: 0 4px 12px #0000001f; }
 .trackops-timetable .trackops-month-nav button:focus-visible { outline: 3px solid color-mix(in srgb, var(--trackops-primary) 45%, white); outline-offset: 2px; }
 .trackops-timetable .trackops-month-nav button:disabled { visibility: hidden; }
-.trackops-timetable .trackops-cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+/* The fares column gives a little as the widget narrows (340px on a big monitor, 270px on a small laptop) so the days
+   keep their room; below 1100px it moves under the calendar (see "narrow widget"). */
+.trackops-timetable .trackops-cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 23cqi, 340px); gap: clamp(18px, 2.2cqi, 28px); align-items: start; }
 .trackops-timetable .trackops-cal-wrap.trackops-solo { grid-template-columns: minmax(0, 1fr); }
-/* The calendar sits on its own card, beside the fares card, so it reads clearly on any page background. */
-.trackops-timetable .trackops-cal-main { background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 22px 22px 24px; min-width: 0; }
+/* The calendar sits on its own card, beside the fares card, so it reads clearly on any page background. It's a
+   container so the days tighten by the calendar's own width, whatever sits beside it. */
+.trackops-timetable .trackops-cal-main { container: trackops-cal / inline-size; background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius); padding: 22px 22px 24px; min-width: 0; }
 .trackops-timetable .trackops-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 8px; }
 .trackops-timetable .trackops-dow span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--trackops-muted); padding-left: 4px; }
 .trackops-timetable .trackops-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; position: relative; }
@@ -367,6 +370,13 @@
 .trackops-timetable table.trackops-fares thead th { font-size: 11px; font-weight: 700; color: var(--trackops-muted); text-transform: uppercase; letter-spacing: .05em; padding-top: 10px; }
 .trackops-timetable table.trackops-fares .trackops-fares-group th { text-align: left; font-size: 11px; font-weight: 700; color: var(--trackops-muted); text-transform: uppercase; letter-spacing: .05em; padding-top: 12px; border-top: 1px solid var(--trackops-line); }
 .trackops-timetable table.trackops-fares thead + tbody .trackops-fares-group th { border-top: 0; padding-top: 6px; }
+/* Column labels beside the calendar: in a narrow column they wrap ("Donation / Fare") rather than squeeze the fare
+   names; the price columns stay as narrow as their figures. */
+.trackops-timetable .trackops-cal-wrap table.trackops-fares thead th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+.trackops-timetable .trackops-cal-wrap table.trackops-fares thead th + th { width: 1%; min-width: 64px; }
+/* Each group's own copy of the column labels, and the label-only row for ungrouped fares: only shown when the fares
+   are laid out as a band of columns, where the table's header would sit over the first column alone. */
+.trackops-timetable table.trackops-fares .trackops-fares-col, .trackops-timetable table.trackops-fares .trackops-fares-cols { display: none; }
 .trackops-timetable .trackops-open-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; }
 .trackops-timetable .trackops-open-row + .trackops-open-row { border-top: 1px solid var(--trackops-line); }
 /* Outer rows sit flush so the heading hugs its content and sections stay visibly apart. */
@@ -397,10 +407,50 @@
 .trackops-timetable.trackops-modal-bg .trackops-full { box-shadow: 0 30px 80px #0006; }
 
 /* ---------- narrow widget (sidebar column or phone) ---------- */
-/* Fares drop below the calendar rather than squeezing the days (beside it, each day needs ~150px). */
-@container trackops (max-width: 1600px) {
+/* Laptop: the fares stay beside the calendar, so the calendar never fills the whole screen. The cards trim their
+   padding and the fares their type a touch to give the days back some width. */
+@container trackops (min-width: 1101px) and (max-width: 1400px) {
+  .trackops-timetable .trackops-cal-main { padding: 18px 16px 20px; }
+  .trackops-timetable .trackops-cal-wrap .trackops-side-card { padding: 16px 18px 12px; }
+  .trackops-timetable table.trackops-fares { font-size: 13.5px; }
+  .trackops-timetable table.trackops-fares td + td, .trackops-timetable table.trackops-fares th + th { padding-left: 10px; }
+}
+/* A narrower calendar: closer days, smaller chips, then no sparkle icons, so event names keep their words. */
+@container trackops-cal (max-width: 900px) {
+  .trackops-timetable .trackops-grid, .trackops-timetable .trackops-dow { gap: 6px; }
+  .trackops-timetable .trackops-dow span { font-size: 11px; letter-spacing: .05em; padding-left: 3px; }
+  .trackops-timetable .trackops-cell { min-height: 104px; padding: 7px 6px; gap: 5px; }
+  .trackops-timetable .trackops-num { font-size: 16px; }
+  .trackops-timetable .trackops-ev-chip, .trackops-timetable .trackops-tt-pill { font-size: 12px; padding: 4px 6px; line-height: 1.25; }
+  .trackops-timetable .trackops-ev-chip svg { width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; }
+}
+@container trackops-cal (max-width: 760px) {
+  .trackops-timetable .trackops-ev-chip svg { display: none; }
+}
+/* Tablet: beside the calendar the days would get too narrow, so the fares become a band under it, as wide as the
+   calendar, with each fare group a column of its own under its own Standard / Donation labels. The table's header is
+   kept for screen readers; the groups' copies are hidden from them. */
+@container trackops (min-width: 641px) and (max-width: 1100px) {
   .trackops-timetable .trackops-cal-wrap { grid-template-columns: minmax(0, 1fr); }
-  .trackops-timetable .trackops-cal-wrap .trackops-side-stack { position: static; max-width: 560px; }
+  .trackops-timetable .trackops-cal-wrap .trackops-side-stack { position: static; }
+  .trackops-timetable .trackops-cal-wrap .trackops-side-card { padding: 20px 24px 16px; }
+  .trackops-timetable .trackops-cal-wrap .trackops-side-card h4 { margin-bottom: 10px; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 4px 48px; align-items: start; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares tbody { display: block; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) 76px 96px; align-items: baseline;
+    border-bottom: 1px solid color-mix(in srgb, var(--trackops-line) 60%, transparent); }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares tbody tr:last-child { border-bottom: 0; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares td[colspan="2"] { grid-column: span 2; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares .trackops-fares-cols { display: grid; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares .trackops-fares-group { border-bottom: 1px solid var(--trackops-line); }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares .trackops-fares-group th { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: end;
+    border-top: 0; padding: 4px 0 8px; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares .trackops-fares-col { display: block; text-align: right; white-space: normal; line-height: 1.25; padding-left: 10px; }
+  /* No donation fares: a name and one price. */
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares.trackops-fares-single tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares.trackops-fares-single td:empty { display: none; }
+  .trackops-timetable .trackops-cal-wrap table.trackops-fares.trackops-fares-single td[colspan="2"] { grid-column: auto; }
 }
 /* One column: the timetable, then events, good to know and the roster, with the Book button held at the bottom of
    the screen. Main and sidebar dissolve so their sections can be put in that order. */
@@ -458,7 +508,7 @@
 .trackops-timetable .trackops-loading { padding: 40px 0; text-align: center; color: var(--trackops-muted); }
 
 /* Loading wireframe: the calendar's shape in soft blocks with a slow shimmer, so the page doesn't jump when data lands. */
-.trackops-timetable .trackops-skel { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.trackops-timetable .trackops-skel { display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 23cqi, 340px); gap: clamp(18px, 2.2cqi, 28px); align-items: start; }
 .trackops-timetable .trackops-skel.trackops-solo { grid-template-columns: minmax(0, 1fr); }
 .trackops-timetable .trackops-skel i, .trackops-timetable .trackops-skel b { display: block; border-radius: calc(var(--trackops-radius) * .6);
   background: linear-gradient(90deg, var(--trackops-line) 0%, color-mix(in srgb, var(--trackops-line) 40%, var(--trackops-surface)) 50%, var(--trackops-line) 100%) 0 0 / 300% 100%;
@@ -481,9 +531,9 @@
 .trackops-timetable .trackops-skel-label ~ .trackops-skel-label { margin-top: 30px; }
 .trackops-timetable .trackops-skel-table { display: flex; flex-direction: column; gap: 6px; }
 .trackops-timetable .trackops-skel-table b { height: 34px; border-radius: 4px; opacity: .6; }
-@container trackops (max-width: 1600px) {
-  .trackops-timetable .trackops-skel { grid-template-columns: minmax(0, 1fr); }
-  .trackops-timetable .trackops-skel-side { max-width: 560px; }
+/* Same breakpoint as the calendar: the fares' block drops under it, full width. */
+@container trackops (max-width: 1100px) {
+  .trackops-timetable .trackops-skel:not(.trackops-skel-day) { grid-template-columns: minmax(0, 1fr); }
 }
 @container trackops (max-width: 960px) {
   .trackops-timetable .trackops-skel-day { grid-template-columns: minmax(0, 1fr); }

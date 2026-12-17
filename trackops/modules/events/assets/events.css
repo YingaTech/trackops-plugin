@@ -181,8 +181,9 @@
    empty tracks beside them as the listing's auto-fill would. */
 .trackops-events.trackops-events-grid[data-view="grid"] .trackops-ev-items { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
 
-/* Strip: compact white cards in a row. The event's colour carries each card twice - a rail down its left and the date
-   as a solid pill - and the title stays dark, so the row scans as dates and names rather than four washes of colour.
+/* Strip: compact cards in a row, each washed with a flat tenth of its event's colour so the row stands out from a white
+   page without a gradient. The colour carries each card three times - that wash, a rail down its left and the date as a
+   solid pill - and the title stays dark, so the row scans as dates and names rather than four blocks of colour.
    --trackops-c-deep is the event's colour taken down to a lightness white text always reads on (a yellow event comes
    out ochre), for the pill, the title on hover and the focus ring; browsers without relative colour get a darker mix.
    The picture sits beside the words: a 16:9 crop on a roomy card, a small square on a narrow one (so a tablet's or
@@ -191,13 +192,16 @@
 .trackops-events-strip .trackops-ev-items ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .trackops-events-strip .trackops-ev-chip { --trackops-c-deep: color-mix(in srgb, var(--trackops-c) 72%, #000); container: trackops-chip / inline-size;
   position: relative; display: flex; align-items: center; gap: 14px; min-height: 88px; margin: 0; padding: 12px 16px 12px 15px; overflow: hidden;
-  background: var(--trackops-surface); border: 1px solid var(--trackops-line); border-radius: var(--trackops-radius);
-  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 2px 8px rgb(0 0 0 / .04); transition: border-color .15s, box-shadow .15s, transform .15s; }
+  background: color-mix(in srgb, var(--trackops-c) 10%, var(--trackops-surface));
+  border: 1px solid color-mix(in srgb, var(--trackops-c) 24%, var(--trackops-surface)); border-radius: var(--trackops-radius);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 4px 14px -6px color-mix(in srgb, var(--trackops-c) 35%, transparent);
+  transition: background-color .15s, border-color .15s, box-shadow .15s, transform .15s; }
 @supports (color: oklch(from red l c h)) {
   .trackops-events-strip .trackops-ev-chip { --trackops-c-deep: oklch(from var(--trackops-c) min(l, .5) c h); }
 }
 .trackops-events-strip .trackops-ev-chip::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--trackops-c); }
-.trackops-events-strip .trackops-ev-chip:hover { border-color: color-mix(in srgb, var(--trackops-c) 50%, var(--trackops-surface)); transform: translateY(-2px);
+.trackops-events-strip .trackops-ev-chip:hover { background: color-mix(in srgb, var(--trackops-c) 15%, var(--trackops-surface));
+  border-color: color-mix(in srgb, var(--trackops-c) 50%, var(--trackops-surface)); transform: translateY(-2px);
   box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--trackops-c) 45%, transparent); }
 .trackops-events-strip .trackops-ev-chip-media { flex: none; width: 116px; }
 /* 16:9: the listing crop TrackOps frames for exactly this. */
@@ -221,8 +225,8 @@
 .trackops-events-strip .trackops-ev-chip h3 a:focus-visible { outline: none; }
 .trackops-events-strip .trackops-ev-chip h3 a:focus-visible::after { outline: 3px solid var(--trackops-c-deep); outline-offset: -3px; }
 .trackops-events-strip .trackops-ev-chip:hover h3 { color: var(--trackops-c-deep); }
-/* Dark enough to read as text on the white card (the muted token is a shade too light at this size). */
-.trackops-events-strip .trackops-ev-also { margin: 0; font-size: 13px; line-height: 1.35; color: color-mix(in srgb, var(--trackops-text) 80%, var(--trackops-surface)); }
+/* Body text leaning towards the event's deep colour, so it belongs to the tinted card and still reads at this size. */
+.trackops-events-strip .trackops-ev-also { margin: 0; font-size: 13px; line-height: 1.35; color: color-mix(in srgb, var(--trackops-c-deep) 45%, var(--trackops-text)); }
 @media (prefers-reduced-motion: reduce) {
   .trackops-events-strip .trackops-ev-chip, .trackops-events-strip .trackops-ev-chip h3 { transition: none; }
   .trackops-events-strip .trackops-ev-chip:hover { transform: none; }
