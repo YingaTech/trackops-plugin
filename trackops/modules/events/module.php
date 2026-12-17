@@ -3,12 +3,14 @@
  * Events module: plugin pages for a railway's special events.
  *
  *   /{events path}/                     upcoming events as a list or a grid, with search and a date range
- *   /{events path}/{name}-{evt_id}/     one event: the page written in TrackOps' event page editor
+ *   /{events path}/{name}-{short id}/   one event: the page written in TrackOps' event page editor
  *
  * The event's page arrives from TrackOps already rendered (HTML plus a stylesheet URL), so new
  * block types reach the site without a plugin release. Everything is fetched server-side, so the
- * content is in the page source for search engines. Only the id in the URL matters: a renamed event
- * keeps working and redirects to its new name.
+ * content is in the page source for search engines. Only the id at the end of the URL matters: a
+ * renamed event keeps working and redirects to its new name. The id is the event's 7-character
+ * short id; a link made with its full evt_ id (every link before short ids) still works and
+ * redirects to the short one.
  *
  * Events can also go on any page through the "TrackOps events loop" block (blocks.php).
  */
@@ -29,20 +31,21 @@ trackops_add_route('events', trackops_settings()['events_path'], function (strin
     if ($rest === '') {
         return trackops_events_index();
     }
-    // The id is the last part; the name in front of it is only there to read well.
-    if (! preg_match('/(?:^|-)(evt_[a-z0-9]+)$/i', $rest, $m)) {
+    // The id is the last part; the name in front of it is only there to read well. Either the short id
+    // (Crockford base32, so no i, l, o or u) or, from a link made before short ids, the full evt_ id.
+    if (! preg_match('/(?:^|-)(evt_[a-z0-9]+|[0-9a-hjkmnp-tv-z]{7})$/i', $rest, $m)) {
         return null;
     }
 
     return trackops_event_page($m[1]);
 });
 
-/** An event's page URL. */
+/** An event's page URL. The full id stands in for the short one when TrackOps doesn't send it. */
 function trackops_event_url(array $event): string
 {
     $slug = sanitize_title($event['name'] ?? '');
 
-    return trackops_route_url('events', ($slug !== '' ? $slug . '-' : '') . $event['id']);
+    return trackops_route_url('events', ($slug !== '' ? $slug . '-' : '') . ($event['shortId'] ?? $event['id']));
 }
 
 /**
