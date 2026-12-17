@@ -474,7 +474,7 @@
     // the separator here and end the event's URL the same way the server's trackops_event_url() does.
     const eventsSlash = eventsUrl.endsWith('/') ? '/' : '';
     const eventLink = e => eventsUrl && e.id
-      ? `${eventsUrl.replace(/\/+$/, '')}/${[e.name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), e.id].filter(Boolean).join('-')}${eventsSlash}`
+      ? `${eventsUrl.replace(/\/+$/, '')}/${[e.name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), e.shortId || e.id].filter(Boolean).join('-')}${eventsSlash}`
       : '';
     // The day an event's tickets go on sale, in the site's timezone ("14 February").
     const saleDay = s => {
