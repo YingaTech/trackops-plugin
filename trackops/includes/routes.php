@@ -259,3 +259,9 @@ $trackops_no_virtual_meta = fn ($check, $id) => in_array((int) $id, [TRACKOPS_VI
 foreach (['add', 'update', 'delete'] as $trackops_meta_op) {
     add_filter("{$trackops_meta_op}_post_metadata", $trackops_no_virtual_meta, -100, 2);
 }
+
+/**
+ * Themify themes can hide page titles site-wide and let each page turn its own back on (its "Hide page title"
+ * page option, kept in post meta). A plugin page has no options, so it would lose its only heading: say no.
+ */
+add_filter('get_post_metadata', fn ($value, $id, $key) => (int) $id === TRACKOPS_VIRTUAL_ID && $key === 'hide_page_title' ? ['no'] : $value, 10, 3);
