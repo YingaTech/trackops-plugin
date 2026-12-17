@@ -336,3 +336,41 @@ add_action('rest_api_init', function () {
         ]),
     ]);
 });
+
+/**
+ * [trackops_events]: the events loop in one of its ready-made designs, for places that take shortcodes but not
+ * blocks (a classic theme's page builder, a text widget). It renders the loop block itself, so it shows, caches
+ * and clears exactly as the block does.
+ *
+ *   [trackops_events design="grid" count="6" categories="dining" exclude="" repeat="once" empty="…"]
+ *
+ * design: "grid" (the events listing's cards, the default) or "strip" (compact cards in a row). count: 1 to 24.
+ * categories / exclude: TrackOps category keys, comma separated. repeat="each" lists an event once per run of
+ * dates rather than once. empty: the line shown when nothing is coming up; empty="" shows nothing.
+ */
+add_shortcode('trackops_events', function ($atts) {
+    $type = WP_Block_Type_Registry::get_instance()->get_registered('trackops/events-loop');
+    $a = shortcode_atts([
+        'design' => 'grid',
+        'count' => 3,
+        'categories' => '',
+        'exclude' => '',
+        'repeat' => 'once',
+        'empty' => $type->attributes['emptyText']['default'] ?? '',
+    ], is_array($atts) ? $atts : [], 'trackops_events');
+
+    return render_block([
+        'blockName' => 'trackops/events-loop',
+        'attrs' => [
+            'design' => $a['design'] === 'strip' ? 'strip' : 'grid',
+            'count' => max(1, min(24, (int) $a['count'])),
+            'repeat' => $a['repeat'] === 'each' ? 'each' : 'once',
+            'emptyText' => (string) $a['empty'],
+            'categories' => trackops_category_keys($a['categories']),
+            'excludeCategories' => trackops_category_keys($a['exclude']),
+        ],
+        'innerBlocks' => [],
+        'innerHTML' => '',
+        'innerContent' => [],
+    ]);
+});
