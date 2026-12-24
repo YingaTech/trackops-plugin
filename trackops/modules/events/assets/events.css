@@ -181,57 +181,42 @@
    empty tracks beside them as the listing's auto-fill would. */
 .trackops-events.trackops-events-grid[data-view="grid"] .trackops-ev-items { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
 
-/* Strip: compact cards in a row, each washed with a flat tenth of its event's colour so the row stands out from a white
-   page without a gradient. The colour carries each card three times - that wash, a rail down its left and the date as a
-   solid pill - and the title stays dark, so the row scans as dates and names rather than four blocks of colour.
-   --trackops-c-deep is the event's colour taken down to a lightness white text always reads on (a yellow event comes
-   out ochre), for the pill, the title on hover and the focus ring; browsers without relative colour get a darker mix.
-   The picture sits beside the words: a 16:9 crop on a roomy card, a small square on a narrow one (so a tablet's or
-   laptop's row doesn't squeeze the words to a 75px column), and none on a phone. Each card is its own container for
-   that, so it follows the card's width whatever the column count. */
-.trackops-events-strip .trackops-ev-items ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.trackops-events-strip .trackops-ev-chip { --trackops-c-deep: color-mix(in srgb, var(--trackops-c) 72%, #000); container: trackops-chip / inline-size;
-  position: relative; display: flex; align-items: center; gap: 14px; min-height: 88px; margin: 0; padding: 12px 16px 12px 15px; overflow: hidden;
-  background: color-mix(in srgb, var(--trackops-c) 10%, var(--trackops-surface));
-  border: 1px solid color-mix(in srgb, var(--trackops-c) 24%, var(--trackops-surface)); border-radius: var(--trackops-radius);
-  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 4px 14px -6px color-mix(in srgb, var(--trackops-c) 35%, transparent);
-  transition: background-color .15s, border-color .15s, box-shadow .15s, transform .15s; }
-@supports (color: oklch(from red l c h)) {
-  .trackops-events-strip .trackops-ev-chip { --trackops-c-deep: oklch(from var(--trackops-c) min(l, .5) c h); }
-}
-.trackops-events-strip .trackops-ev-chip::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--trackops-c); }
-.trackops-events-strip .trackops-ev-chip:hover { background: color-mix(in srgb, var(--trackops-c) 15%, var(--trackops-surface));
-  border-color: color-mix(in srgb, var(--trackops-c) 50%, var(--trackops-surface)); transform: translateY(-2px);
-  box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--trackops-c) 45%, transparent); }
-.trackops-events-strip .trackops-ev-chip-media { flex: none; width: 116px; }
-/* 16:9: the listing crop TrackOps frames for exactly this. */
-.trackops-events-strip .trackops-ev-chip-media img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: calc(var(--trackops-radius) * .65); }
-/* Widths are the card's content box (its width less 33px of padding and border). */
-@container trackops-chip (width < 350px) {
-  .trackops-events-strip .trackops-ev-chip-media { width: 64px; }
-  .trackops-events-strip .trackops-ev-chip-media img { aspect-ratio: 1; }
-}
-@container trackops-chip (width < 200px) {
-  .trackops-events-strip .trackops-ev-chip-media { display: none; }
-}
-.trackops-events-strip .trackops-ev-chip-body { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
-.trackops-events-strip .trackops-ev-chip-when { margin: 0; padding: 3px 9px; border-radius: 999px; background: var(--trackops-c-deep); color: #fff;
-  font-size: 11px; font-weight: 700; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; }
-.trackops-events-strip .trackops-ev-chip h3 { margin: 0; font-family: var(--trackops-heading, inherit); font-size: 18px; line-height: 1.25; font-weight: 700;
-  color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); overflow-wrap: anywhere; transition: color .15s; }
+/* Strip: small chips in a row, each lightly tinted with its event's colour and with that colour as a solid stripe down
+   its left. The colour does nothing else: the name and dates are plain text in the page's own colours, name first, so
+   they read on any event colour. The picture fills the chip's right-hand end, edge to edge. */
+.trackops-events-strip .trackops-ev-items ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.trackops-events-strip .trackops-ev-chip { container: trackops-chip / inline-size; position: relative; display: flex; align-items: center;
+  --trackops-chip-radius: min(var(--trackops-radius), 8px); margin: 0; padding: 0 0 0 6px; border-radius: var(--trackops-chip-radius);
+  background: linear-gradient(to right, var(--trackops-c) 6px, transparent 6px) color-mix(in srgb, var(--trackops-c) 16%, var(--trackops-surface));
+  transition: background-color .15s; }
+.trackops-events-strip .trackops-ev-chip:hover { background-color: color-mix(in srgb, var(--trackops-c) 26%, var(--trackops-surface)); }
+.trackops-events-strip .trackops-ev-chip-body { flex: 1; min-width: 0; padding: 5px 14px; }
+.trackops-events-strip .trackops-ev-chip h3 { margin: 0; font-size: 16px; line-height: 1.25; font-weight: 700;
+  color: var(--trackops-heading-color); text-transform: var(--trackops-heading-case); overflow-wrap: anywhere; }
 .trackops-events-strip .trackops-ev-chip h3 a { color: inherit; text-decoration: none; box-shadow: none; }
-/* The whole card is the link. */
-.trackops-events-strip .trackops-ev-chip h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--trackops-radius); }
+/* The whole chip is the link. */
+.trackops-events-strip .trackops-ev-chip h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--trackops-chip-radius); }
 .trackops-events-strip .trackops-ev-chip h3 a:focus-visible { outline: none; }
-.trackops-events-strip .trackops-ev-chip h3 a:focus-visible::after { outline: 3px solid var(--trackops-c-deep); outline-offset: -3px; }
-.trackops-events-strip .trackops-ev-chip:hover h3 { color: var(--trackops-c-deep); }
-/* Body text leaning towards the event's deep colour, so it belongs to the tinted card and still reads at this size. */
-.trackops-events-strip .trackops-ev-also { margin: 0; font-size: 13px; line-height: 1.35; color: color-mix(in srgb, var(--trackops-c-deep) 45%, var(--trackops-text)); }
-@media (prefers-reduced-motion: reduce) {
-  .trackops-events-strip .trackops-ev-chip, .trackops-events-strip .trackops-ev-chip h3 { transition: none; }
-  .trackops-events-strip .trackops-ev-chip:hover { transform: none; }
+.trackops-events-strip .trackops-ev-chip h3 a:focus-visible::after { outline: 3px solid currentColor; outline-offset: -3px; }
+.trackops-events-strip .trackops-ev-chip-when { margin: 0; font-size: 14px; line-height: 1.4; text-wrap: balance; }
+.trackops-events-strip .trackops-ev-also { margin: 0; font-size: 13px; line-height: 1.4; color: var(--trackops-text); }
+/* The picture's box is 16:9, the listing crop TrackOps frames for exactly this, and sets the chip's height. Words that
+   run to more lines than that make the chip taller, and the picture then loses a little off its sides to keep filling it. */
+.trackops-events-strip .trackops-ev-chip-media { position: relative; flex: none; align-self: stretch; width: 128px; min-height: 72px; overflow: hidden;
+  border-radius: 0 var(--trackops-chip-radius) var(--trackops-chip-radius) 0; }
+.trackops-events-strip .trackops-ev-chip-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* A narrow chip (a laptop's row of four): a smaller picture and tighter words. Widths are the chip's less its stripe. */
+@container trackops-chip (width < 310px) {
+  .trackops-events-strip .trackops-ev-chip-body { padding: 4px 12px; }
+  .trackops-events-strip .trackops-ev-chip-body h3 { font-size: 15px; }
+  .trackops-events-strip .trackops-ev-chip-when { font-size: 13px; }
+  .trackops-events-strip .trackops-ev-chip-media { width: 96px; min-height: 54px; }
 }
+/* On a phone: one to a line. */
 @container trackops-events (width < 640px) {
-  .trackops-events-strip .trackops-ev-chip-media { display: none; }
-  .trackops-events-strip .trackops-ev-chip { min-height: 0; padding: 12px 14px 12px 17px; }
+  .trackops-events-strip .trackops-ev-items ul { grid-template-columns: 1fr; gap: 8px; }
+  .trackops-events-strip .trackops-ev-chip-body { padding: 6px 12px; }
+  .trackops-events-strip .trackops-ev-chip-body h3 { font-size: 15px; }
+  .trackops-events-strip .trackops-ev-chip-when { font-size: 13px; }
+  .trackops-events-strip .trackops-ev-chip-media { width: 96px; min-height: 54px; }
 }

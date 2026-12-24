@@ -85,23 +85,54 @@ function trackops_events_loop_runs(int $count, bool $each, array $filter = [], ?
 }
 
 /**
- * One event in the "Strip" design: a compact white card with the event's colour as a rail down its left and its
- * date as a solid pill. The picture shows beside the words where there's room and drops out on narrow screens
- * (events.css), leaving the colour to carry the event.
+ * A chip's dates, shorter than trackops_event_dates(): "Wed 23 – Thu 24 Dec" for a run of days, with the year only
+ * when none of the run is in this year ("Sat 26 Dec – Fri 1 Jan" over New Year). Dates that aren't one run read as
+ * they do everywhere else.
+ */
+function trackops_events_chip_when(array $run): string
+{
+    $tz = wp_timezone();
+    $first = DateTimeImmutable::createFromFormat('!Y-m-d', (string) reset($run), $tz);
+    $last = DateTimeImmutable::createFromFormat('!Y-m-d', (string) end($run), $tz);
+    if (! $first || ! $last || (int) $first->diff($last)->days !== count($run) - 1) {
+        return trackops_event_dates($run)[0];
+    }
+
+    $years = [$first->format('Y'), $last->format('Y')];
+    $showYear = ! in_array(wp_date('Y'), $years, true);
+    $f = fn (DateTimeImmutable $d, string $fmt) => wp_date($fmt, $d->getTimestamp(), $tz);
+    $end = $f($last, $showYear ? 'D j M Y' : 'D j M');
+    if (count($run) === 1) {
+        return $end;
+    }
+    $start = match (true) {
+        $first->format('Y-m') === $last->format('Y-m') => 'D j',
+        $showYear && $years[0] !== $years[1] => 'D j M Y',
+        default => 'D j M',
+    };
+
+    return $f($first, $start) . ' – ' . $end;
+}
+
+/**
+ * One event in the "Strip" design: a small chip lightly tinted with the event's colour, which also runs down its left
+ * as a solid stripe. The name comes first, then the dates in plain words, with the picture filling the right-hand end.
+ * data-dates carries its days (Y-m-d), for a site's own script to mark an event that's on today: the page may be cached.
  */
 function trackops_events_chip(array $e, array $run): string
 {
     $f = trackops_event_fields($e, $run);
 
     return sprintf(
-        '<li class="trackops-ev-chip" style="--trackops-c:%s">%s'
-        . '<div class="trackops-ev-chip-body"><p class="trackops-ev-chip-when">%s</p><h3><a href="%s">%s</a></h3>%s</div></li>',
+        '<li class="trackops-ev-chip" data-dates="%s" style="--trackops-c:%s">'
+        . '<div class="trackops-ev-chip-body"><h3><a href="%s">%s</a></h3><p class="trackops-ev-chip-when">%s</p>%s</div>%s</li>',
+        esc_attr(implode(' ', $run)),
         esc_attr($f['color'] ?: 'var(--trackops-secondary)'),
-        $f['image'] !== '' ? '<div class="trackops-ev-chip-media"><img src="' . esc_url($f['image']) . '" alt="" loading="lazy" decoding="async"></div>' : '',
-        $f['when'],
         esc_url($f['url']),
         $f['name'],
-        $f['also'] !== '' ? '<p class="trackops-ev-also">' . $f['also'] . '</p>' : ''
+        esc_html(trackops_events_chip_when($run)),
+        $f['also'] !== '' ? '<p class="trackops-ev-also">' . $f['also'] . '</p>' : '',
+        $f['image'] !== '' ? '<div class="trackops-ev-chip-media"><img src="' . esc_url($f['image']) . '" alt="" loading="lazy" decoding="async"></div>' : ''
     );
 }
 
